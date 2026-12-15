@@ -5,3 +5,4 @@ dist/
 /ios/
 *.tsbuildinfo
 .DS_Store
+.wrangler/

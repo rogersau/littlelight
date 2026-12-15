@@ -4,7 +4,7 @@ Little Light is a local-first toddler sleep clock for web, Android, and iOS that
 
 > **Try it / Download**
 >
-> [**Web App (Live)**](https://rogersau.github.io/littlelight/) · [**Android APK (v1.0)**](https://github.com/rogersau/littlelight/releases/tag/v1.0)
+> [**Web App (Live)**](https://light.maybalco.com) · [**GitHub Pages mirror**](https://rogersau.github.io/littlelight/) · [**Android APK (v1.0)**](https://github.com/rogersau/littlelight/releases/tag/v1.0)
 
 ## How it works — The 3 Colors
 
@@ -53,3 +53,5 @@ npm run export:native
 ```
 
 The native export verifies the iOS and Android bundles and assets. It doesn’t install the app. GitHub Actions builds the Android APK and an unsigned iOS Simulator app, and deploys successful `main` web builds to GitHub Pages.
+
+[light.maybalco.com](https://light.maybalco.com) is served separately by a Cloudflare Worker. After `npm run build:web`, deploy the root-path web export with `npx wrangler deploy` from the repo root; the Worker and custom domain are declared in `wrangler.jsonc`.

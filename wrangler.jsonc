@@ -1,0 +1,10 @@
+{
+  "name": "little-light",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [
+    { "pattern": "light.maybalco.com", "custom_domain": true }
+  ]
+}
