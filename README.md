@@ -8,21 +8,21 @@ Little Light is a local-first toddler sleep clock for web, Android, and iOS that
 
 ## How it works — The 3 Colors
 
-Set bedtime and wake-up, then tap **Start bedtime clock** and leave it visible. Your toddler can follow the lantern without knowing how to read a clock.
+Set bedtime and wake-up, then tap **Start night light** and leave it visible. Your toddler can follow the sky without knowing how to read a clock.
 
-| Lantern | What it means | What to tell your toddler |
+| Sky | What it means | What to tell your toddler |
 | --- | --- | --- |
-| 🔴 Red moon | **Time to sleep** | Stay in bed and rest. |
-| 🟡 Yellow sunrise | **Quiet time** *(optional)* | Almost morning! You can play quietly in your room. |
-| 🟢 Green sun | **Time to get up** | Good morning! It’s okay to get out of bed. |
+| 🔴 Red moon in a night sky | **Time to sleep** | Stay in bed and rest. |
+| 🟡 Yellow sun peeking over the hill | **Quiet time** *(optional)* | Almost morning! You can play quietly in your room. |
+| 🟢 Green sun up over the hills | **Time to get up** | Good morning! It’s okay to get out of bed. |
 
 ## What’s inside
 
-- **Storybook home.** A warm paper-and-ink page for the night’s routine, with paper-cut moon, sunrise, and sun scenes for sleep, quiet time, and morning.
-- **Full-bleed bedside clock.** The illustrated scene fills the screen with the stage, time, and next change, plus **Gentle to Vivid** color intensity and an app-only dimmer.
+- **A bedside screen made for toddlers.** One big, simple shape in one colour on a mostly black screen, so it’s easy to read from bed and keeps the room dark. There are no words for the child, and the time and status are small and faint for parents. Stages fade over slowly instead of snapping.
+- **A calm parent screen.** A live preview, a timeline of the night, and the moon, sunrise and sun times at a glance, plus **Gentle to Vivid** color intensity and an app-only dimmer.
 - **Your family’s routine.** Everyday times, a separate Friday and Saturday night schedule, and optional quiet time, digital clock, and countdown.
 - **Parent settings.** Hold for **1.5 seconds** in bedside mode to deter accidental toddler taps.
-- **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, choose another duration in settings, or override the lantern color until the next scheduled change.
+- **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, choose another duration in settings, or override the color until the next scheduled change.
 - **Sleep sounds.** Built-in **white, pink, and brown noise** loops with volume control and an auto-stop timer.
 - **Local-first and private.** No accounts or tracking. Settings stay on your device, and installed Android and iOS builds work offline.
 

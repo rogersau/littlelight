@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Little Light — redesign options</title>
+<style>
+  :root { color-scheme: dark; --bg: #0a090b; --ink: #ece6dc; --muted: #8f877d; --line: #1f1d21; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 60px; }
+  h1 { font: 600 30px/1.15 Georgia, serif; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); max-width: 760px; margin: 0 0 22px; }
+  .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 22px; }
+  .principles div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #0f0e10; }
+  .principles b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .principles span { color: var(--muted); font-size: 12.5px; }
+  .dimbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px 16px; margin: 0 -16px 10px; background: rgba(10,9,11,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .dimbar label { font-size: 13px; color: var(--muted); }
+  .dimbar input { width: 220px; accent-color: #c9a46a; }
+  .dimbar output { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 40px; }
+  section { border-top: 1px solid var(--line); padding: 34px 0 10px; }
+  .head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  .tag { font: 700 11px/1 system-ui; letter-spacing: .12em; text-transform: uppercase; color: #c9a46a; }
+  h2 { font: 600 24px/1.2 Georgia, serif; margin: 4px 0 6px; }
+  .rec { font: 700 10.5px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; background: #c9a46a; color: #1a140c; padding: 5px 8px; border-radius: 99px; }
+  .why { color: var(--muted); max-width: 820px; margin: 0 0 6px; }
+  .pc { display: flex; gap: 22px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; }
+  .pc b { color: var(--ink); font-weight: 600; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end; }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  figcaption { font-size: 11.5px; color: var(--muted); letter-spacing: .02em; }
+  .phone { width: 200px; height: 420px; border-radius: 30px; border: 6px solid #1c1b1f; overflow: hidden; background: #000; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+  .phone.parent { width: 248px; height: 500px; }
+  .phone svg { display: block; width: 100%; height: 100%; }
+  .child { filter: brightness(var(--dim, .7)); transition: filter .2s; }
+  .breathe { animation: breathe 7s ease-in-out infinite; transform-origin: center; }
+  @keyframes breathe { 0%,100% { opacity: .72 } 50% { opacity: 1 } }
+  .land { width: 360px; height: 220px; }
+
+  /* ---------- Parent A · Glow ---------- */
+  .pa { height: 100%; padding: 18px 16px 16px; background: #0c0c0f; color: #ece8e1; font: 13px/1.35 system-ui, sans-serif; display: flex; flex-direction: column; }
+  .pa .top { display: flex; justify-content: space-between; align-items: center; }
+  .pa .brand { font-weight: 650; letter-spacing: -.01em; }
+  .pa .ic { width: 28px; height: 28px; border-radius: 50%; background: #18181d; display: grid; place-items: center; color: #9a958d; font-size: 13px; }
+  .pa .dial { display: grid; place-items: center; margin: 8px 0 4px; position: relative; }
+  .pa .dial .c { position: absolute; text-align: center; }
+  .pa .dial .c b { display: block; font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+  .pa .dial .c span { font-size: 11px; color: #8d877f; }
+  .pa .list { border-radius: 14px; background: #131317; padding: 2px 12px; }
+  .pa .li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #1d1d23; }
+  .pa .li:last-child { border: 0; }
+  .pa .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .pa .li .t { margin-left: auto; font-variant-numeric: tabular-nums; color: #cfc9bf; }
+  .pa .slider { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; color: #8d877f; font-size: 11.5px; }
+  .pa .track { flex: 1; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #c9a46a 35%, #26252b 35%); position: relative; }
+  .pa .track::after { content: ""; position: absolute; left: 35%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #ece8e1; transform: translate(-50%,-50%); }
+  .pa .go { margin-top: auto; height: 46px; border-radius: 23px; background: #ece2d1; color: #16130f; font-weight: 650; display: grid; place-items: center; }
+  .pa .naps { display: flex; gap: 6px; justify-content: center; margin-top: 8px; font-size: 11.5px; color: #8d877f; align-items: center; }
+  .pa .naps i { font-style: normal; border: 1px solid #26252b; border-radius: 99px; padding: 3px 9px; color: #cfc9bf; }
+
+  /* ---------- Parent B · Owl ---------- */
+  .pb { height: 100%; padding: 18px 14px 14px; background: radial-gradient(120% 60% at 50% 0%, #2a1d3a 0%, #140f1c 60%); color: #f4ecff; font: 13px/1.35 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; display: flex; flex-direction: column; }
+  .pb .hello { display: flex; align-items: center; gap: 10px; }
+  .pb .hello svg { width: 44px; height: 44px; }
+  .pb .hello b { display: block; font-size: 17px; }
+  .pb .hello span { color: #a99cbd; font-size: 11.5px; }
+  .pb .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 16px 0 12px; }
+  .pb .tile { border-radius: 16px; padding: 8px 4px 9px; text-align: center; background: #1f172b; border: 1px solid #2d2340; }
+  .pb .tile svg { width: 52px; height: 58px; }
+  .pb .tile b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pb .tile span { font-size: 10.5px; color: #a99cbd; }
+  .pb .opt { display: flex; justify-content: space-between; align-items: center; background: #1f172b; border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; }
+  .pb .opt em { font-style: normal; color: #a99cbd; }
+  .pb .sw { width: 34px; height: 20px; border-radius: 10px; background: #8c6ce0; position: relative; }
+  .pb .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .pb .go { margin-top: auto; height: 50px; border-radius: 18px; background: #8c6ce0; color: #fff; font-weight: 700; font-size: 15px; display: grid; place-items: center; box-shadow: 0 6px 0 #5b43a3; }
+  .pb .naps { text-align: center; margin-top: 12px; color: #a99cbd; font-size: 11.5px; }
+  .pb .naps b { color: #f4ecff; }
+
+  /* ---------- Parent C · Horizon ---------- */
+  .pcx { height: 100%; padding: 20px 16px 16px; background: linear-gradient(#08070c, #120c10 70%, #1b0e0c); color: #f2e9de; font: 13px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; }
+  .pcx .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8e8278; }
+  .pcx h3 { font: 500 24px/1.1 Georgia, serif; margin: 4px 0 14px; letter-spacing: -.01em; }
+  .pcx .tl { position: relative; height: 74px; margin-bottom: 14px; }
+  .pcx .bar { position: absolute; left: 0; right: 0; top: 34px; height: 10px; border-radius: 6px; overflow: hidden; display: flex; }
+  .pcx .lbl { position: absolute; top: 8px; transform: translateX(-50%); text-align: center; font-size: 10px; color: #b3a79c; }
+  .pcx .lbl svg { display: block; margin: 0 auto 2px; }
+  .pcx .hand { position: absolute; top: 28px; width: 2px; height: 22px; background: #f2e9de; border-radius: 1px; }
+  .pcx .ticks { position: absolute; top: 52px; left: 0; right: 0; display: flex; justify-content: space-between; font-size: 9.5px; color: #6f655d; }
+  .pcx .times { display: grid; gap: 2px; }
+  .pcx .tm { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #241d1d; }
+  .pcx .tm span { color: #a39789; }
+  .pcx .tm b { font: 500 21px/1 Georgia, serif; font-variant-numeric: tabular-nums; }
+  .pcx .tm b small { font-size: 12px; color: #a39789; }
+  .pcx .seg { display: flex; margin: 12px 0 0; background: #191416; border-radius: 10px; padding: 3px; font-size: 11.5px; }
+  .pcx .seg div { flex: 1; text-align: center; padding: 5px 0; border-radius: 8px; color: #8e8278; }
+  .pcx .seg .on { background: #2b2224; color: #f2e9de; }
+  .pcx .go { margin-top: auto; height: 46px; border-radius: 12px; background: linear-gradient(90deg, #5c1a12, #8a4a12); color: #ffe9d2; font-weight: 600; display: grid; place-items: center; }
+  .pcx .naps { margin-top: 8px; text-align: center; font-size: 11.5px; color: #8e8278; }
+
+  /* ---------- Parent D · Signal ---------- */
+  .pd { height: 100%; padding: 18px 12px 14px; background: #000; color: #f2f2f2; font: 13px/1.3 system-ui, sans-serif; display: flex; flex-direction: column; }
+  .pd h3 { font-size: 22px; font-weight: 700; margin: 0 4px 12px; letter-spacing: -.02em; }
+  .pd .grp { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #7d7d82; margin: 10px 8px 5px; }
+  .pd .card { background: #151517; border-radius: 12px; padding: 0 12px; }
+  .pd .li { display: flex; align-items: center; gap: 10px; height: 34px; border-bottom: 1px solid #222225; }
+  .pd .li:last-child { border: 0; }
+  .pd .lamp { width: 16px; height: 16px; border-radius: 50%; }
+  .pd .v { margin-left: auto; color: #9a9aa0; font-variant-numeric: tabular-nums; }
+  .pd .sw { margin-left: auto; width: 34px; height: 20px; border-radius: 10px; background: #2fc466; position: relative; }
+  .pd .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .pd .sw.off { background: #333; } .pd .sw.off::after { right: auto; left: 2px; }
+  .pd .go { margin-top: auto; flex-shrink: 0; position: relative; top: 0; height: 48px; border-radius: 12px; background: #f2f2f2; color: #000; font-weight: 700; display: grid; place-items: center; }
+
+  .note { margin-top: 30px; border: 1px solid #3a3020; background: #15120c; border-radius: 14px; padding: 16px 18px; color: #d9cdb8; }
+  .note b { color: #f1e3c6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Little Light — four new directions</h1>
+  <p class="lede">The current version is pretty, but the bedside screen is a detailed painting. A sleepy toddler has to work out what colour it is, and all that artwork lights up the room. Each option below starts again from the child’s point of view: <b>one colour, one shape, mostly black</b>. Each also comes with its own parent screen.</p>
+
+  <div class="principles">
+    <div><b>Colour + shape + position</b><span>The moon, the rising sun and the sun differ in shape too, so the clock still works for colour-blind kids and in very dim light.</span></div>
+    <div><b>Mostly true black</b><span>Only the signal is lit. OLED screens give off almost no light from black pixels.</span></div>
+    <div><b>No words for the child</b><span>Toddlers can’t read. The clock is tiny, faint and there for parents.</span></div>
+    <div><b>Warm and dim at night</b><span>Red is the dimmest stage. Yellow and green only show up near morning, when a bit more light is fine.</span></div>
+  </div>
+
+  <div class="dimbar">
+    <label for="dim">Bedside brightness preview</label>
+    <input id="dim" type="range" min="15" max="100" value="70" />
+    <output id="dimv">70%</output>
+    <label style="margin-left:auto">Child screens shown at night brightness. Drag it down to see how each one reads when very dim.</label>
+  </div>
+
+  <section id="a">
+    <div class="head"><span class="tag">Option A</span></div>
+    <h2>Glow — a single night-light orb</h2>
+    <p class="why">The most minimal option: the phone becomes a soft round night light. A slow breathing glow in the stage colour, with a dark moon or sun cut into the middle. Three small dots underneath show progress through the night. The parent screen is a calm 24-hour dial.</p>
+    <div class="pc"><span><b>+</b> Least light in the room · timeless · easiest to build</span><span><b>−</b> Less playful · the shape is small inside the glow</span></div>
+    <div class="row" data-opt="glow"></div>
+  </section>
+
+  <section id="b">
+    <div class="head"><span class="tag">Option B</span></div>
+    <h2>Ollie the Owl — a character who sleeps with them</h2>
+    <p class="why">The clock becomes a buddy. On red, Ollie is asleep in a nightcap. On yellow, he’s drowsy and reading quietly. On green, he’s wide awake with his wings up. Kids copy what Ollie does, which makes the rule easy to teach (“Is Ollie awake yet?”). The parent screen is warm and friendly, and the start button says “Tuck Ollie in”.</p>
+    <div class="pc"><span><b>+</b> Most engaging for 2–4 year olds · posture is a second cue on top of colour</span><span><b>−</b> More illustration work · some kids may want to “play” with Ollie</span></div>
+    <div class="row" data-opt="owl"></div>
+  </section>
+
+  <section id="c">
+    <div class="head"><span class="tag">Option C</span><span class="rec">My pick</span></div>
+    <h2>Horizon — the sun actually comes up</h2>
+    <p class="why">A flat, simple landscape. Red is a deep night sky with the moon. Yellow is the sun peeking over the hill. Green is the sun up over green hills. It tells the real story of the night, keeps a bit of the current Blue Mountains storybook feel, and uses big flat shapes that are easy to see from bed. The parent screen is a night timeline that matches it.</p>
+    <div class="pc"><span><b>+</b> Natural metaphor (“wait for the sun”) · big shapes · carries over today’s look</span><span><b>−</b> More lit area than A, so it relies on the brightness setting</span></div>
+    <div class="row" data-opt="horizon"></div>
+  </section>
+
+  <section id="d">
+    <div class="head"><span class="tag">Option D</span></div>
+    <h2>Signal — a literal traffic light</h2>
+    <p class="why">The cue kids already know. Three lamps, and only one is lit. Red is always at the top and green always at the bottom, so position works even without colour. The parent screen is a plain, practical settings list.</p>
+    <div class="pc"><span><b>+</b> Clearest and most testable · position cue · no learning needed</span><span><b>−</b> Feels like a tool, not a cosy nursery object</span></div>
+    <div class="row" data-opt="signal"></div>
+  </section>
+
+  <div class="note"><b>Applies to all of them:</b> hold-to-exit lock stays. Optional “parent peek” (a tap shows the time for 5 s, then it fades). The screen eases between stages over about a minute instead of snapping. Landscape and tablet use the same artwork centred on black.</div>
+</div>
+
+<script>
+const ST = {
+  sleep: { c: '#e0352a', hi: '#ff6a52', deep: '#2a0604', shade: '#7a1712', body: '#a8241c', light: '#d65a4b', name: 'Red · sleep', t: '2:14' },
+  quiet: { c: '#f0a51f', hi: '#ffcf62', deep: '#2b1902', shade: '#8f6309', body: '#c08912', light: '#e6b94c', name: 'Yellow · quiet', t: '6:42' },
+  rise:  { c: '#2fc466', hi: '#7ef0a0', deep: '#03220e', shade: '#146334', body: '#1f8f4a', light: '#4cc27a', name: 'Green · get up', t: '7:05' },
+};
+const STAGES = ['sleep', 'quiet', 'rise'];
+let uid = 0;
+const id = p => p + (uid++);
+
+function glow(cx, cy, r, color, op = .5) {
+  const g = id('g');
+  return `<radialGradient id="${g}"><stop offset="0" stop-color="${color}" stop-opacity="${op}"/><stop offset=".45" stop-color="${color}" stop-opacity="${op * .35}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${g})"/>`;
+}
+function moon(cx, cy, r, fill) {
+  const m = id('m');
+  return `<mask id="${m}"><rect x="${cx - r - 2}" y="${cy - r - 2}" width="${2 * r + 4}" height="${2 * r + 4}" fill="#fff"/><circle cx="${cx + r * .48}" cy="${cy - r * .32}" r="${r * .82}" fill="#000"/></mask><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" mask="url(#${m})"/>`;
+}
+function rays(cx, cy, r, fill, angles, w = .17) {
+  return angles.map(a => { const rad = a * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+    return `<line x1="${cx + c * r * 1.35}" y1="${cy + s * r * 1.35}" x2="${cx + c * r * 1.72}" y2="${cy + s * r * 1.72}" stroke="${fill}" stroke-width="${r * w}" stroke-linecap="round"/>`; }).join('');
+}
+function sun(cx, cy, r, fill) { return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>` + rays(cx, cy, r, fill, [0, 45, 90, 135, 180, 225, 270, 315]); }
+function sunrise(cx, cy, r, fill) {
+  return `<path d="M${cx - r} ${cy} A${r} ${r} 0 0 1 ${cx + r} ${cy} Z" fill="${fill}"/>` + rays(cx, cy, r, fill, [-160, -125, -90, -55, -20]) +
+    `<line x1="${cx - r * 1.6}" y1="${cy + r * .22}" x2="${cx + r * 1.6}" y2="${cy + r * .22}" stroke="${fill}" stroke-width="${r * .17}" stroke-linecap="round"/>`;
+}
+const icon = (s, cx, cy, r, f) => s === 'sleep' ? moon(cx, cy, r, f) : s === 'quiet' ? sunrise(cx, cy + r * .25, r * .8, f) : sun(cx, cy, r * .62, f);
+const svg = (inner, vb = '0 0 200 420') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+const phone = (inner, cap, cls = '') => `<figure><div class="phone ${cls}">${inner}</div><figcaption>${cap}</figcaption></figure>`;
+
+/* ---------- A · Glow ---------- */
+function glowChild(s) {
+  const k = ST[s];
+  const dots = STAGES.map((x, i) => `<circle cx="${84 + i * 16}" cy="352" r="3.6" fill="${x === s ? k.c : '#1d1d1d'}"/>`).join('');
+  return svg(`<rect width="200" height="420" fill="#000"/>
+    <g class="breathe">${glow(100, 195, 160, k.c, .42)}</g>
+    <circle cx="100" cy="195" r="62" fill="${k.c}"/>
+    ${glow(86, 180, 48, k.hi, .55)}
+    ${icon(s, 100, 195, 28, 'rgba(0,0,0,.6)')}
+    ${dots}
+    <text x="100" y="392" text-anchor="middle" fill="#fff" fill-opacity=".14" font-family="system-ui" font-size="12">${k.t}</text>`);
+}
+function arc(cx, cy, r, h1, h2) {
+  if (h2 <= h1) h2 += 24;
+  const p = h => { const a = (h / 24) * 2 * Math.PI - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const [x1, y1] = p(h1), [x2, y2] = p(h2);
+  return `M${x1} ${y1} A${r} ${r} 0 ${(h2 - h1) > 12 ? 1 : 0} 1 ${x2} ${y2}`;
+}
+function glowParent() {
+  const now = 19.9, a = (now / 24) * 2 * Math.PI - Math.PI / 2;
+  const dial = svg(`<circle cx="90" cy="90" r="70" fill="none" stroke="#18181d" stroke-width="14"/>
+    <path d="${arc(90, 90, 70, 19.5, 6.5)}" fill="none" stroke="${ST.sleep.c}" stroke-width="14" stroke-opacity=".85"/>
+    <path d="${arc(90, 90, 70, 6.55, 6.95)}" fill="none" stroke="${ST.quiet.c}" stroke-width="14"/>
+    <path d="${arc(90, 90, 70, 7.0, 8.0)}" fill="none" stroke="${ST.rise.c}" stroke-width="14"/>
+    <circle cx="${90 + 70 * Math.cos(a)}" cy="${90 + 70 * Math.sin(a)}" r="9" fill="#ece8e1" stroke="#0c0c0f" stroke-width="3"/>
+    ${['12a', '6a', '12p', '6p'].map((t, i) => { const ang = i * Math.PI / 2 - Math.PI / 2; return `<text x="${90 + 50 * Math.cos(ang)}" y="${94 + 50 * Math.sin(ang)}" text-anchor="middle" font-size="8" fill="#55525a" font-family="system-ui">${t}</text>`; }).join('')}`, '0 0 180 180');
+  return `<div class="pa"><div class="top"><span class="brand">little light</span><span class="ic">⚙︎</span></div>
+    <div class="dial"><div style="width:180px;height:180px">${dial}</div><div class="c"><b>7:54</b><span>Red glow until 6:30</span></div></div>
+    <div class="list">
+      <div class="li"><span class="dot" style="background:${ST.sleep.c}"></span>Sleep<span class="t">7:30 PM</span></div>
+      <div class="li"><span class="dot" style="background:${ST.quiet.c}"></span>Quiet<span class="t">6:30 AM</span></div>
+      <div class="li"><span class="dot" style="background:${ST.rise.c}"></span>Get up<span class="t">7:00 AM</span></div>
+    </div>
+    <div class="slider">☾<div class="track"></div>☀︎</div>
+    <div class="go">Start night light</div>
+    <div class="naps">Nap <i>30m</i><i>1h</i><i>90m</i></div></div>`;
+}
+
+/* ---------- B · Owl ---------- */
+function owl(s, opts = {}) {
+  const k = ST[s];
+  const eyeL = 78, eyeR = 122, ey = 196;
+  let eyes = '', extra = '', wings = '';
+  const face = `<circle cx="${eyeL}" cy="${ey}" r="22" fill="${k.light}"/><circle cx="${eyeR}" cy="${ey}" r="22" fill="${k.light}"/>`;
+  if (s === 'sleep') {
+    eyes = [eyeL, eyeR].map(x => `<path d="M${x - 12} ${ey} Q${x} ${ey + 10} ${x + 12} ${ey}" stroke="#1a0806" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('');
+    extra = `<path d="M58 160 Q88 104 150 112 Q170 120 176 150 Q150 136 132 146 Q100 142 58 160Z" fill="${k.shade}"/><circle cx="178" cy="154" r="9" fill="${k.light}"/>
+      <text x="150" y="88" font-family="ui-rounded,system-ui" font-weight="800" font-size="22" fill="${k.c}" fill-opacity=".55">z</text><text x="166" y="68" font-family="ui-rounded,system-ui" font-weight="800" font-size="15" fill="${k.c}" fill-opacity=".35">z</text>`;
+    wings = `<ellipse cx="44" cy="238" rx="15" ry="40" fill="${k.shade}" transform="rotate(12 44 238)"/><ellipse cx="156" cy="238" rx="15" ry="40" fill="${k.shade}" transform="rotate(-12 156 238)"/>`;
+  } else if (s === 'quiet') {
+    eyes = [eyeL, eyeR].map(x => `<circle cx="${x}" cy="${ey + 4}" r="8" fill="#1a1204"/><path d="M${x - 23} ${ey} A23 23 0 0 1 ${x + 23} ${ey} Z" fill="${k.body}"/><path d="M${x - 14} ${ey} L${x + 14} ${ey}" stroke="#1a1204" stroke-width="3" stroke-linecap="round"/>`).join('');
+    extra = `<path d="M68 262 L100 270 L132 262 L132 292 L100 300 L68 292Z" fill="#f3e6c4" fill-opacity=".85"/><path d="M100 270 L100 300" stroke="${k.shade}" stroke-width="2"/>`;
+    wings = `<ellipse cx="62" cy="272" rx="14" ry="30" fill="${k.shade}" transform="rotate(-40 62 272)"/><ellipse cx="138" cy="272" rx="14" ry="30" fill="${k.shade}" transform="rotate(40 138 272)"/>`;
+  } else {
+    eyes = [eyeL, eyeR].map(x => `<circle cx="${x}" cy="${ey}" r="11" fill="#04170a"/><circle cx="${x + 4}" cy="${ey - 4}" r="3.5" fill="#fff" fill-opacity=".9"/>`).join('');
+    wings = `<ellipse cx="34" cy="196" rx="15" ry="42" fill="${k.shade}" transform="rotate(-35 34 196)"/><ellipse cx="166" cy="196" rx="15" ry="42" fill="${k.shade}" transform="rotate(35 166 196)"/>`;
+    extra = [[30, 120, 6], [172, 112, 5], [160, 300, 4], [40, 300, 4]].map(([x, y, r]) => `<path d="M${x} ${y - r * 2} L${x + r * .5} ${y - r * .5} L${x + r * 2} ${y} L${x + r * .5} ${y + r * .5} L${x} ${y + r * 2} L${x - r * .5} ${y + r * .5} L${x - r * 2} ${y} L${x - r * .5} ${y - r * .5}Z" fill="${k.c}" fill-opacity=".6"/>`).join('');
+  }
+  const bodyG = `${wings}<path d="M48 168 L56 122 L84 152 Z" fill="${k.body}"/><path d="M152 168 L144 122 L116 152 Z" fill="${k.body}"/>
+    <ellipse cx="100" cy="228" rx="62" ry="80" fill="${k.body}"/>
+    <ellipse cx="100" cy="258" rx="38" ry="44" fill="${k.light}" fill-opacity=".45"/>
+    ${[0, 1, 2].map(i => `<path d="M${88 + i * 0} ${244 + i * 14} q6 5 12 0 q6 5 12 0" stroke="${k.shade}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`).join('')}
+    ${face}${eyes}<path d="M93 212 L107 212 L100 225 Z" fill="#f0b23a"/>
+    <ellipse cx="86" cy="306" rx="9" ry="5" fill="#f0b23a"/><ellipse cx="114" cy="306" rx="9" ry="5" fill="#f0b23a"/>${extra}`;
+  if (opts.mini) return svg(`${bodyG}`, '22 100 156 214');
+  return svg(`<rect width="200" height="420" fill="#000"/>${glow(100, 220, 150, k.c, .3)}
+    <rect x="10" y="304" width="180" height="12" rx="6" fill="#140d08"/>${bodyG}`);
+}
+function owlParent() {
+  const tiles = STAGES.map((s, i) => `<div class="tile">${owl(s, { mini: true })}<b>${['7:30', '6:30', '7:00'][i]}</b><span>${['Sleepy', 'Reading', 'Awake!'][i]}</span></div>`).join('');
+  return `<div class="pb"><div class="hello">${owl('sleep', { mini: true })}<div><b>Good evening</b><span>Ollie is ready for bed</span></div></div>
+    <div class="tiles">${tiles}</div>
+    <div class="opt">Lullaby<em>Brown noise ›</em></div>
+    <div class="opt">Glow<em>Low ›</em></div>
+    <div class="opt">Weekends<div class="sw"></div></div>
+    <div class="go">Tuck Ollie in</div>
+    <div class="naps">Nap time · <b>30</b> · <b>60</b> · <b>90</b> min</div></div>`;
+}
+
+/* ---------- C · Horizon ---------- */
+const HZ = {
+  port: { w: 200, h: 420, moon: [128, 130, 42], dawn: [100, 296, 56], day: [100, 150, 46],
+    stars: [[40, 70, 2.2], [70, 150, 1.6], [170, 60, 1.8], [30, 210, 1.4], [176, 220, 1.8], [96, 52, 1.4]],
+    back: 'M0 300 Q50 268 100 288 T200 282 L200 420 L0 420Z', front: 'M0 342 Q60 308 120 334 T200 326 L200 420 L0 420Z' },
+  land: { w: 360, h: 220, moon: [236, 78, 32], dawn: [180, 168, 46], day: [180, 82, 32],
+    stars: [[50, 40, 1.8], [110, 90, 1.4], [320, 50, 1.6], [300, 120, 1.3], [150, 30, 1.2], [70, 120, 1.2]],
+    back: 'M0 160 Q90 134 180 152 T360 146 L360 220 L0 220Z', front: 'M0 192 Q110 166 220 186 T360 180 L360 220 L0 220Z' },
+};
+function horizon(s, L = HZ.port) {
+  const k = ST[s];
+  const sky = id('s');
+  const tops = { sleep: '#000000', quiet: '#050302', rise: '#000a05' };
+  const bots = { sleep: '#360806', quiet: '#4a2a04', rise: '#0b3a1c' };
+  const hillBack = { sleep: '#1c0605', quiet: '#2a1803', rise: '#0d4a22' };
+  const hillFront = { sleep: '#0b0303', quiet: '#100a02', rise: '#06270f' };
+  let body = '';
+  if (s === 'sleep') {
+    const [x, y, r] = L.moon;
+    body = glow(x, y, r * 2.6, k.c, .35) + moon(x, y, r, k.c) +
+      L.stars.map(([sx, sy, sr]) => `<circle cx="${sx}" cy="${sy}" r="${sr}" fill="${k.c}" fill-opacity=".6"/>`).join('');
+  } else if (s === 'quiet') {
+    const [x, y, r] = L.dawn;
+    body = glow(x, y, r * 2.9, k.c, .45) + `<circle cx="${x}" cy="${y}" r="${r}" fill="${k.c}"/>` + rays(x, y, r, k.c, [-155, -125, -90, -55, -25], .12);
+  } else {
+    const [x, y, r] = L.day;
+    body = glow(x, y, r * 3.2, k.c, .42) + sun(x, y, r, k.c);
+  }
+  return svg(`<linearGradient id="${sky}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tops[s]}"/><stop offset="1" stop-color="${bots[s]}"/></linearGradient>
+    <rect width="${L.w}" height="${L.h}" fill="url(#${sky})"/>${body}
+    <path d="${L.back}" fill="${hillBack[s]}"/><path d="${L.front}" fill="${hillFront[s]}"/>`, `0 0 ${L.w} ${L.h}`);
+}
+function horizonParent() {
+  const span = 14, start = 19; // 7pm → 9am
+  const pct = h => ((h < 12 ? h + 24 : h) - start) / span * 100;
+  const seg = (a, b, c) => `<div style="width:${pct(b) - pct(a)}%;background:${c}"></div>`;
+  const label = (h, s) => `<div class="lbl" style="left:${pct(h)}%"><svg width="18" height="18" viewBox="0 0 40 40">${icon(s, 20, 20, 13, ST[s].c)}</svg></div>`;
+  return `<div class="pcx"><div class="k">Tonight · Wednesday</div><h3>Lights out in<br>36 minutes</h3>
+    <div class="tl"><div class="bar">${seg(19, 19.5, '#2a2224')}${seg(19.5, 6.5, ST.sleep.c + 'cc')}${seg(6.5, 7, ST.quiet.c)}${seg(7, 9, ST.rise.c + 'cc')}</div>
+      ${label(19.5, 'sleep')}${label(6.2, 'quiet')}${label(7.9, 'rise')}
+      <div class="hand" style="left:${pct(19.9)}%"></div>
+      <div class="ticks"><span>7p</span><span>11p</span><span>3a</span><span>7a</span><span>9a</span></div></div>
+    <div class="times">
+      <div class="tm"><span>Moon comes out</span><b>7:30 <small>pm</small></b></div>
+      <div class="tm"><span>Sun peeks up</span><b>6:30 <small>am</small></b></div>
+      <div class="tm"><span>Sun is up</span><b>7:00 <small>am</small></b></div></div>
+    <div class="seg"><div class="on">Every day</div><div>Weekdays</div><div>Weekends</div></div>
+    <div class="go">Start sunset</div>
+    <div class="naps">or a nap: 30 · 60 · 90 min</div></div>`;
+}
+
+/* ---------- D · Signal ---------- */
+function signal(s, horiz = false) {
+  const lamps = STAGES.map((x, i) => {
+    const k = ST[x], on = x === s;
+    const cx = horiz ? 90 + i * 90 : 100, cy = horiz ? 110 : 104 + i * 106;
+    const g = id('l');
+    return (on ? glow(cx, cy, 90, k.c, .35) : '') +
+      `<radialGradient id="${g}" cx=".4" cy=".35"><stop offset="0" stop-color="${on ? k.hi : '#1a1a1a'}"/><stop offset="1" stop-color="${on ? k.c : '#0e0e0e'}"/></radialGradient>
+       <circle cx="${cx}" cy="${cy}" r="38" fill="url(#${g})" stroke="${on ? 'none' : k.c}" stroke-opacity=".14" stroke-width="2"/>
+       ${icon(x, cx, cy, 19, on ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.04)')}`;
+  }).join('');
+  if (horiz) return svg(`<rect width="360" height="220" fill="#000"/><rect x="34" y="54" width="292" height="112" rx="56" fill="#0a0a0a" stroke="#161616"/>${lamps}`, '0 0 360 220');
+  return svg(`<rect width="200" height="420" fill="#000"/><rect x="46" y="48" width="108" height="324" rx="54" fill="#0a0a0a" stroke="#161616"/>${lamps}`);
+}
+function signalParent() {
+  const li = (s, n, v) => `<div class="li"><span class="lamp" style="background:${ST[s].c}"></span>${n}<span class="v">${v}</span></div>`;
+  return `<div class="pd"><h3>Little Light</h3>
+    <div class="grp">Schedule</div><div class="card">${li('sleep', 'Red', '7:30 PM')}${li('quiet', 'Yellow', '6:30 AM')}${li('rise', 'Green', '7:00 AM')}<div class="li">Green stays on<span class="v">1 hr ›</span></div></div>
+    <div class="grp">Display</div><div class="card"><div class="li">Brightness<span class="v">30%</span></div><div class="li">Show clock<span class="sw off"></span></div><div class="li">Hold to unlock<span class="sw"></span></div></div>
+    <div class="grp">Sound</div><div class="card"><div class="li">White noise<span class="v">Brown ›</span></div></div>
+    <div class="go">Start</div></div>`;
+}
+
+const builders = {
+  glow:    { parent: glowParent,    child: glowChild,  land: s => svg(`<rect width="360" height="220" fill="#000"/>${glow(180, 110, 120, ST[s].c, .42)}<circle cx="180" cy="110" r="52" fill="${ST[s].c}"/>${icon(s, 180, 110, 24, 'rgba(0,0,0,.6)')}`, '0 0 360 220') },
+  owl:     { parent: owlParent,     child: s => owl(s) },
+  horizon: { parent: horizonParent, child: s => horizon(s), land: s => horizon(s, HZ.land) },
+  signal:  { parent: signalParent,  child: s => signal(s), land: s => signal(s, true) },
+};
+document.querySelectorAll('[data-opt]').forEach(row => {
+  const b = builders[row.dataset.opt];
+  let html = phone(b.parent(), 'Parent mode', 'parent');
+  STAGES.forEach(s => html += phone(`<div class="child" style="height:100%">${b.child(s)}</div>`, ST[s].name));
+  if (b.land) html += `<figure><div class="phone land"><div class="child" style="height:100%">${b.land('sleep')}</div></div><figcaption>Landscape on the nightstand</figcaption></figure>`;
+  row.innerHTML = html;
+});
+const dim = document.getElementById('dim'), out = document.getElementById('dimv');
+const apply = () => { document.documentElement.style.setProperty('--dim', dim.value / 100); out.textContent = dim.value + '%'; };
+dim.addEventListener('input', apply); apply();
+</script>
+</body>
+</html>

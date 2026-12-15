@@ -172,7 +172,7 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                     </View>)}
                   </View>
                 </Card>
-                <Card title="Lantern appearance" icon="sliders">
+                <Card title="Night light appearance" icon="sliders">
                   <Range label="Color intensity" value={draft.colorIntensity} onValueChange={value => update('colorIntensity', value)}
                     hint="Gentle to vivid" endpoints={['Gentle', 'Vivid']} />
                   <Choices label="Color intensity presets" options={INTENSITIES} showLabel={false} value={draft.colorIntensity}
@@ -224,7 +224,7 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                   </View>
                 </Card>
                 <Card title="Nap timer" icon="moon">
-                  <Text style={controls.help}>The lantern stays red until the nap timer ends, then your saved routine returns.</Text>
+                  <Text style={controls.help}>The night light stays red until the nap timer ends, then your saved routine returns.</Text>
                   <Choices label="Nap duration" options={NAP_MINUTES} value={nap} onChange={setNap} renderLabel={timeLabel} />
                   <Action label="Start nap" icon="clock" onPress={() => startNap(nap)} />
                 </Card>

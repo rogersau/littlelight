@@ -11,7 +11,7 @@
     ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#150b13",
+    "backgroundColor": "#0c0a0b",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rogersau.littlelight"
@@ -22,7 +22,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "themeColor": "#150b13",
+      "themeColor": "#0c0a0b",
       "favicon": "./assets/icon.png"
     },
     "plugins": [
@@ -35,7 +35,6 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-image",
       "expo-asset",
       "expo-status-bar"
     ]
