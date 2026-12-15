@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Light — Option 03: Daybreak</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body {
+    font-family: var(--font-sans, "Inter", "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--foreground, #e9e6e1);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .sheet { width: 100%; --dk-sans: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", sans-serif; --ink: #222741; --paper: #fff6e8; --mock-accent: #ff8174; }
+  .intro { padding: 4px 4px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kicker { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--secondary, rgba(128,128,128,.16)); color: var(--foreground, #e9e6e1); }
+  h1 { margin: 0; font-family: var(--dk-sans); font-weight: 900; font-size: clamp(38px, 6.4vw, 52px); line-height: 1; letter-spacing: -.045em; }
+  .lede { margin: 0; max-width: 62ch; color: var(--muted-foreground, #9a9a9a); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+
+  /* ---------- App mockup ---------- */
+  .dk-app {
+    position: relative; isolation: isolate; width: 100%; overflow: hidden; border-radius: 26px;
+    background: var(--paper); color: var(--ink); font-family: var(--dk-sans);
+    padding: 15px 18px 18px;
+    box-shadow: 0 36px 70px -34px rgba(0,0,0,.55), 0 0 0 1px rgba(34,39,65,.1);
+    --day-accent: #ff8174; --day-soft: #ffd7cf;
+  }
+  .dk-app[data-stage="quiet"] { --day-accent: #ffd052; --day-soft: #ffedb8; }
+  .dk-app[data-stage="rise"] { --day-accent: #7bd981; --day-soft: #cdf3cf; }
+  .dk-app::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-image: radial-gradient(rgba(34,39,65,.13) 1px, transparent 1.35px); background-size: 18px 18px;
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.5) 70%, rgba(0,0,0,.25) 100%); }
+  .dk-app > * { position: relative; z-index: 1; }
+
+  .dk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1px 2px 0; }
+  .dk-brand { display: flex; align-items: center; gap: 9px; }
+  .dk-mark { width: 34px; height: 34px; border-radius: 11px; background: var(--ink); display: grid; place-items: center; box-shadow: 2px 2px 0 rgba(34,39,65,.25); flex: none; }
+  .dk-mark svg { width: 19px; height: 19px; display: block; }
+  .dk-word { font-size: 24px; font-weight: 900; letter-spacing: -.05em; line-height: 1; color: var(--ink); }
+  .dk-word span { color: #ff6b5d; }
+  .dk-settings { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-family: var(--dk-sans); font-size: 12px; font-weight: 900; box-shadow: 2px 2px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease; }
+  .dk-settings:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .dk-settings:active { transform: translate(2px, 2px); box-shadow: none; }
+  .dk-settings svg { width: 14px; height: 14px; }
+
+  .dk-body { display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, .87fr); gap: 14px; align-items: stretch; margin-top: 13px; }
+
+  .dk-hero { position: relative; overflow: hidden; min-height: 430px; padding: 14px 15px 15px; border: 2.5px solid var(--ink); border-radius: 27px; background: var(--day-accent); box-shadow: 5px 5px 0 var(--ink); display: flex; flex-direction: column; transition: background .35s ease; }
+  .dk-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dk-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 9px; font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
+  .dk-badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .dk-swatches { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+  .dk-sw { width: 19px; height: 19px; padding: 0; border-radius: 50%; border: 1.6px solid var(--ink); background: var(--sw); transition: transform .18s ease, box-shadow .18s ease; }
+  .dk-sw:hover { transform: scale(1.12); }
+  .dk-sw.on { transform: scale(1.06); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
+
+  .dk-art-wrap { position: relative; flex: 1; min-height: 178px; display: grid; place-items: center; margin: 4px 0 2px; }
+  .dk-art-disc { position: relative; width: 178px; height: 178px; border-radius: 50%; background: var(--paper); border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); display: grid; place-items: center; transition: transform .3s ease; }
+  .dk-hero:hover .dk-art-disc { transform: rotate(-2deg); }
+  .dk-art-disc svg { width: 150px; height: 150px; display: block; overflow: visible; }
+  .dk-art { display: none; }
+  .dk-app[data-stage="sleep"] .dk-art-sleep,
+  .dk-app[data-stage="quiet"] .dk-art-quiet,
+  .dk-app[data-stage="rise"] .dk-art-rise { display: block; }
+  .dk-deco { position: absolute; pointer-events: none; display: block; }
+  .dk-deco-star { width: 30px; height: 30px; left: 10%; top: 12px; transform: rotate(-14deg); }
+  .dk-deco-ring { width: 23px; height: 23px; right: 9%; top: 22px; border: 3px solid var(--ink); border-radius: 50%; opacity: .9; }
+  .dk-deco-dot { width: 11px; height: 11px; right: 12%; bottom: 16px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); }
+  .dk-deco-plus { right: 17%; top: 44%; width: 18px; height: 18px; opacity: .85; }
+
+  .dk-hero-copy { display: flex; flex-direction: column; }
+  .dk-title { margin: 0; font-size: 39px; font-weight: 900; line-height: .94; letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
+  .dk-desc { margin: 6px 0 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: rgba(34,39,65,.8); }
+  .dk-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
+  .dk-clock { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .dk-clock span { font-size: 33px; font-weight: 900; line-height: .92; letter-spacing: -.045em; }
+  .dk-clock small { font-size: 10.5px; font-weight: 900; letter-spacing: .08em; opacity: .72; }
+  .dk-until { display: flex; flex-direction: column; align-items: center; padding: 4px 9px 5px; border: 2px solid var(--ink); border-radius: 13px; background: rgba(255,246,232,.5); line-height: 1.1; flex: none; }
+  .dk-until b { font-size: 11px; font-weight: 900; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .dk-until span { margin-top: 2px; font-size: 8px; font-weight: 800; letter-spacing: .04em; opacity: .7; }
+  .dk-start { width: 100%; min-height: 48px; margin-top: 11px; padding: 0 12px; border: 2.5px solid var(--ink); border-radius: 15px; background: var(--ink); color: var(--paper); display: flex; align-items: center; gap: 9px; font-family: var(--dk-sans); font-size: 13.5px; font-weight: 900; letter-spacing: -.01em; box-shadow: 4px 4px 0 rgba(255,246,232,.95); transition: transform .15s ease, box-shadow .15s ease, background .2s ease; }
+  .dk-start:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 rgba(255,246,232,.95); background: #2d3355; }
+  .dk-start:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 rgba(255,246,232,.95); }
+  .dk-play { width: 24px; height: 24px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; flex: none; }
+  .dk-play svg { width: 10px; height: 10px; margin-left: 1.5px; }
+  .dk-start-arrow { margin-left: auto; font-size: 17px; font-weight: 900; }
+
+  .dk-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .dk-card { border: 2.5px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 4px 4px 0 var(--ink); color: var(--ink); }
+  .dk-plan { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 13px; }
+  .dk-plan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dk-plan-head h3 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -.025em; }
+  .dk-tag { padding: 3px 7px; border: 1.8px solid var(--ink); border-radius: 999px; background: #ffe7a6; font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+  .dk-rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+  .dk-row { position: relative; width: 100%; min-height: 45px; padding: 0 9px; border: 2px solid var(--ink); border-radius: 14px; background: var(--row-bg); color: var(--ink); display: flex; align-items: center; gap: 8px; font-family: var(--dk-sans); font-size: 12.5px; font-weight: 900; letter-spacing: -.01em; text-align: left; transition: transform .16s ease, box-shadow .16s ease, background .3s ease; }
+  .dk-row:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+  .dk-row.active { background: var(--row-active); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .dk-row-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--row-dot); flex: none; }
+  .dk-row-label { white-space: nowrap; }
+  .dk-row-time { margin-left: auto; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dk-now-tag { display: none; padding: 3px 5px; border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 7.5px; font-weight: 900; letter-spacing: .08em; }
+  .dk-row.active .dk-now-tag { display: inline-block; }
+
+  .dk-nap { padding: 10px 12px 12px; }
+  .dk-nap-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; font-weight: 900; letter-spacing: -.015em; }
+  .dk-nap-head svg { width: 15px; height: 15px; }
+  .dk-nap-btns { display: flex; gap: 6px; }
+  .dk-nap-btn { flex: 1; min-height: 38px; padding: 0 4px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-family: var(--dk-sans); font-size: 11.5px; font-weight: 900; box-shadow: 2px 2px 0 var(--ink); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+  .dk-nap-btn:hover { background: #ffd052; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .dk-nap-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+  .dk-sound { display: flex; align-items: center; gap: 9px; padding: 10px 12px; background: #dfe6ff; }
+  .dk-sound-icon { width: 34px; height: 34px; border: 2px solid var(--ink); border-radius: 11px; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; }
+  .dk-sound-icon svg { width: 17px; height: 17px; }
+  .dk-sound-copy { flex: 1; min-width: 0; }
+  .dk-sound-copy b { display: block; font-size: 12.5px; font-weight: 900; letter-spacing: -.015em; line-height: 1.15; }
+  .dk-sound-copy small { display: block; margin-top: 2px; font-size: 9.5px; font-weight: 700; color: rgba(34,39,65,.62); white-space: nowrap; }
+  .dk-toggle { position: relative; width: 42px; height: 25px; padding: 0; border: 2px solid var(--ink); border-radius: 999px; background: var(--ink); flex: none; transition: background .2s ease; }
+  .dk-toggle::after { content: ""; position: absolute; top: 2px; left: 19px; width: 15px; height: 15px; border-radius: 50%; background: var(--paper); transition: left .2s ease, background .2s ease; }
+  .dk-toggle.off { background: #fff; }
+  .dk-toggle.off::after { left: 2px; background: var(--ink); }
+
+  /* ---------- Phone bedside mock ---------- */
+  .after { margin-top: 24px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 26px; align-items: start; }
+  .phone-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone { width: 248px; height: 512px; padding: 8px; border-radius: 44px; background: #222741; flex: none; position: relative; box-shadow: 0 32px 56px -26px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.13), inset 0 0 0 2px rgba(255,255,255,.06); }
+  .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #1f2547; font-family: var(--dk-sans); color: var(--paper); }
+  .phone-notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 76px; height: 22px; border-radius: 999px; background: #151a34; z-index: 6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .dk-phone .phone-screen { background: radial-gradient(72% 46% at 50% 35%, #2f376b 0%, #1f2547 64%, #191e3d 100%); }
+  .dk-phone .phone-screen::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(rgba(255,246,232,.16) 1px, transparent 1.3px); background-size: 25px 25px; mask-image: linear-gradient(180deg, #000 8%, transparent 76%); }
+  .dkp-stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+  .dkp-top { position: absolute; top: 43px; left: 16px; right: 16px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .dkp-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 999px; background: #ff8174; color: var(--ink); font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+  .dkp-badge i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); }
+  .dkp-lock { width: 29px; height: 29px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); display: grid; place-items: center; box-shadow: 2px 2px 0 rgba(10,13,32,.55); }
+  .dkp-lock svg { width: 13px; height: 13px; }
+  .dkp-content { position: absolute; top: 78px; left: 18px; right: 18px; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .dkp-disc { width: 172px; height: 172px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); box-shadow: 5px 5px 0 var(--ink); display: grid; place-items: center; margin-bottom: 14px; }
+  .dkp-disc svg { width: 145px; height: 145px; display: block; overflow: visible; }
+  .dkp-content h3 { margin: 0; font-size: 31px; font-weight: 900; line-height: .98; letter-spacing: -.045em; }
+  .dkp-content p { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; color: rgba(255,246,232,.74); }
+  .dkp-time { display: flex; align-items: baseline; gap: 5px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .dkp-time span { font-size: 59px; font-weight: 900; line-height: .92; letter-spacing: -.055em; }
+  .dkp-time small { font-size: 10px; font-weight: 900; letter-spacing: .08em; opacity: .7; }
+  .dkp-next { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin-top: 10px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 13px; background: var(--paper); color: var(--ink); font-size: 9.5px; font-weight: 700; line-height: 1.3; box-shadow: 3px 3px 0 #0d1026; }
+  .dkp-next b { font-weight: 900; white-space: nowrap; }
+  .dkp-foot { position: absolute; left: 20px; right: 20px; bottom: 17px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9px; font-weight: 700; color: rgba(255,246,232,.58); }
+  .caption { font-size: 12px; line-height: 1.4; color: var(--muted-foreground, #9a9a9a); text-align: center; }
+
+  /* ---------- Review notes ---------- */
+  .notes { display: flex; flex-direction: column; gap: 16px; padding-top: 2px; min-width: 0; }
+  .note-block h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .points li { position: relative; padding-left: 15px; font-size: 13.5px; line-height: 1.5; color: var(--foreground, #e9e6e1); text-wrap: pretty; }
+  .points li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--mock-accent, var(--primary, #888)); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini { padding: 10px 12px; border-radius: var(--radius, 12px); border: 1px solid var(--border, rgba(128,128,128,.25)); background: var(--card, rgba(128,128,128,.08)); min-width: 0; }
+  .mini strong { display: block; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .mini span { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--foreground, #e9e6e1); text-wrap: pretty; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted-foreground, #9a9a9a); white-space: nowrap; }
+  .swatch i { width: 15px; height: 15px; border-radius: 5px; display: block; border: 1px solid rgba(128,128,128,.35); background: var(--sw); flex: none; }
+  .tip { margin: 0; padding-left: 11px; border-left: 2px solid var(--mock-accent, #888); font-size: 12.5px; line-height: 1.5; color: var(--muted-foreground, #9a9a9a); }
+
+  @media (max-width: 660px) {
+    .dk-deco-plus { display: none; }
+  }
+  @media (max-width: 620px) {
+    .after { grid-template-columns: 1fr; gap: 22px; }
+    .split { grid-template-columns: 1fr; }
+    .dk-body { grid-template-columns: 1fr; gap: 14px; }
+    .dk-hero { min-height: 0; }
+    .dk-art-wrap { min-height: 190px; }
+    .dk-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+    .dk-plan { grid-column: 1 / -1; }
+    .dk-plan .dk-rows { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+    .dk-plan .dk-row { flex: 1 1 150px; }
+    .dk-nap, .dk-sound { min-height: 100%; }
+    .dk-sound { flex-wrap: wrap; }
+  }
+  @media (max-width: 520px) {
+    .dk-app { padding: 13px 12px 14px; }
+    .dk-side { grid-template-columns: 1fr; }
+    .dk-plan { grid-column: auto; }
+    .dk-plan .dk-rows { flex-direction: column; flex-wrap: nowrap; }
+    .dk-plan .dk-row { flex: none; }
+    .dk-sound { flex-wrap: nowrap; }
+    .dk-hero { min-height: 0; }
+    .dk-art-wrap { min-height: 178px; }
+    .dk-title { font-size: 38px; }
+  }
+  @media (max-width: 380px) {
+    .dk-settings span { display: none; }
+    .dk-settings { padding: 7px; }
+    .dk-badge { font-size: 8px; padding: 6px 8px; }
+    .dk-word { font-size: 22px; }
+    .dk-title { font-size: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="intro">
+    <div class="kicker-row">
+      <span class="kicker">Option 03</span>
+      <span class="pill">Bright · playful · tactile</span>
+    </div>
+    <h1>Daybreak</h1>
+    <p class="lede">A sunny, toy-like setup screen where color works as a map — chunky blocks, ink outlines, and hard shadows. The bedside clock keeps the same shapes but switches to a starry navy theme.</p>
+  </header>
+
+  <section class="dk-app" id="dk-app" data-stage="sleep" aria-label="Daybreak home screen prototype">
+    <header class="dk-top">
+      <div class="dk-brand">
+        <span class="dk-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M15.8 3.9A8.8 8.8 0 1 0 20.2 16 7.1 7.1 0 0 1 15.8 3.9Z" fill="#fff6e8"/><path d="M9.4 12.6q1.2 1.2 2.4 0" fill="none" stroke="#222741" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </span>
+        <span class="dk-word">little light<span>.</span></span>
+      </div>
+      <button class="dk-settings" type="button" aria-label="Parent settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+        <span>Settings</span>
+      </button>
+    </header>
+
+    <div class="dk-body">
+      <section class="dk-hero" aria-label="Current lantern stage">
+        <div class="dk-hero-top">
+          <span class="dk-badge"><i></i><span id="dk-badge">RED · SLEEP TIME</span></span>
+          <div class="dk-swatches" role="group" aria-label="Preview a lantern color">
+            <button class="dk-sw on" type="button" data-dk-stage="sleep" style="--sw:#ff6b5d" aria-label="Preview sleep" aria-pressed="true"></button>
+            <button class="dk-sw" type="button" data-dk-stage="quiet" style="--sw:#ffbd24" aria-label="Preview quiet time" aria-pressed="false"></button>
+            <button class="dk-sw" type="button" data-dk-stage="rise" style="--sw:#45c65e" aria-label="Preview get up" aria-pressed="false"></button>
+          </div>
+        </div>
+
+        <div class="dk-art-wrap">
+          <span class="dk-deco dk-deco-ring" aria-hidden="true"></span>
+          <span class="dk-deco dk-deco-dot" aria-hidden="true"></span>
+          <svg class="dk-deco dk-deco-star" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2c1.5 9.7 7.3 15.5 17 17-9.7 1.5-15.5 7.3-17 17-1.5-9.7-7.3-15.5-17-17 9.7-1.5 15.5-7.3 17-17Z" fill="#ffd052" stroke="#222741" stroke-width="2.6" stroke-linejoin="round"/></svg>
+          <svg class="dk-deco dk-deco-plus" viewBox="0 0 24 24" fill="none" stroke="#222741" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+          <div class="dk-art-disc">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <!-- Sleep -->
+              <g class="dk-art dk-art-sleep">
+                <g transform="translate(-15.2 -10.9) scale(.72)">
+                  <path d="M184 65C139 55 90 79 73 124c-20 54 10 105 60 119 49 14 96-10 114-52-35 15-78-3-93-38-14-34 1-69 30-88Z" fill="#ff8174" stroke="#222741" stroke-width="7.4" stroke-linejoin="round"/>
+                  <path d="M92 151q6 12 18 6m22 9q7 12 19 7" fill="none" stroke="#222741" stroke-width="8.5" stroke-linecap="round"/>
+                  <ellipse cx="93" cy="172" rx="12" ry="6.4" fill="#ffd0c8" transform="rotate(13 93 171)"/>
+                  <ellipse cx="153" cy="194" rx="12" ry="6.4" fill="#ffd0c8" transform="rotate(15 153 193)"/>
+                </g>
+                <path d="M151 42h13l-13 18h14" fill="none" stroke="#222741" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M36 92l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4Z" fill="#ffd052" stroke="#222741" stroke-width="2.6" stroke-linejoin="round"/>
+                <circle cx="168" cy="146" r="4" fill="#ffd052" stroke="#222741" stroke-width="2.6"/>
+              </g>
+              <!-- Quiet -->
+              <g class="dk-art dk-art-quiet">
+                <path d="M100 79V54M62 99 43 80M138 99l19-19M36 148H13M164 148h23" fill="none" stroke="#222741" stroke-width="6" stroke-linecap="round"/>
+                <path d="M128 54q4-9 13-7 8-8 16 0 9 0 10 9" fill="none" stroke="#222741" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M46 153a54 54 0 0 1 108 0v5H46Z" fill="#ffd052" stroke="#222741" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M76 131q7-8 14 0m20 0q7-8 14 0" fill="none" stroke="#222741" stroke-width="4.4" stroke-linecap="round"/>
+                <path d="M88 141q12 12 24 0" fill="none" stroke="#222741" stroke-width="4.4" stroke-linecap="round"/>
+                <circle cx="70" cy="140" r="6.5" fill="#ff8d7d"/>
+                <circle cx="130" cy="140" r="6.5" fill="#ff8d7d"/>
+                <path d="M18 166q34-22 76-11t58-1q23-6 36 4v25H18Z" fill="#ffb298" stroke="#222741" stroke-width="4.5" stroke-linejoin="round"/>
+                <path d="M40 170q22-10 46-5m56-1q16 3 28-2" fill="none" stroke="#fff6e8" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+                <path d="M50 66l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4Z" fill="#fff6e8" stroke="#222741" stroke-width="2.6" stroke-linejoin="round"/>
+              </g>
+              <!-- Rise -->
+              <g class="dk-art dk-art-rise">
+                <path d="M100 27v18M100 155v18M27 100h18M155 100h18M48 48l13 13M139 139l13 13M48 152l13-13M139 61l13-13" fill="none" stroke="#222741" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="100" cy="100" r="44" fill="#7bd981" stroke="#222741" stroke-width="5"/>
+                <path d="M77 91q8-9 16 0m14 0q8-9 16 0" fill="none" stroke="#222741" stroke-width="4.4" stroke-linecap="round"/>
+                <path d="M84 103q16 20 32 0Z" fill="#222741" stroke="#222741" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M92 109q8 4 16 0" fill="none" stroke="#fff6e8" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+                <circle cx="69" cy="107" r="6" fill="#fff6e8"/>
+                <circle cx="131" cy="107" r="6" fill="#fff6e8"/>
+                <path d="M160 43l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4Z" fill="#ffd052" stroke="#222741" stroke-width="2.6" stroke-linejoin="round"/>
+                <circle cx="38" cy="144" r="4.5" fill="#ffd052" stroke="#222741" stroke-width="2.6"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="dk-hero-copy">
+          <h2 class="dk-title" id="dk-title">Time to sleep</h2>
+          <p class="dk-desc" id="dk-desc">Snuggle up and rest.</p>
+          <div class="dk-meta">
+            <div class="dk-clock" aria-label="7:42 PM"><span id="dk-time">7:42</span><small id="dk-period">PM</small></div>
+            <div class="dk-until"><b id="dk-until">10h 3m</b><span id="dk-until-label">to wake-up</span></div>
+          </div>
+          <button class="dk-start" type="button">
+            <span class="dk-play"><svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.5 10 6l-7 4.5Z"/></svg></span>
+            <span>Start bedtime clock</span>
+            <span class="dk-start-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="dk-side" aria-label="Tonight’s plan and shortcuts">
+        <section class="dk-card dk-plan">
+          <div class="dk-plan-head">
+            <h3>Tonight’s plan</h3>
+            <span class="dk-tag">EVERYDAY</span>
+          </div>
+          <div class="dk-rows" role="group" aria-label="Tonight’s routine">
+            <button class="dk-row active" type="button" data-dk-stage="sleep" style="--row-bg:#ffdcd5; --row-active:#ff8174; --row-dot:#ff5f52" aria-pressed="true">
+              <span class="dk-row-dot"></span><span class="dk-row-label">Sleep</span><span class="dk-row-time">7:30 PM</span><span class="dk-now-tag">NOW</span>
+            </button>
+            <button class="dk-row" type="button" data-dk-stage="quiet" style="--row-bg:#ffecb8; --row-active:#ffd052; --row-dot:#ffb61e" aria-pressed="false">
+              <span class="dk-row-dot"></span><span class="dk-row-label">Quiet time</span><span class="dk-row-time">6:30 AM</span><span class="dk-now-tag">NOW</span>
+            </button>
+            <button class="dk-row" type="button" data-dk-stage="rise" style="--row-bg:#cff1d1; --row-active:#7bd981; --row-dot:#3fc45a" aria-pressed="false">
+              <span class="dk-row-dot"></span><span class="dk-row-label">Get up</span><span class="dk-row-time">6:45 AM</span><span class="dk-now-tag">NOW</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="dk-card dk-nap" aria-label="Quick nap">
+          <div class="dk-nap-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.7 8.7 0 1 0 10.7 10.7Z"/></svg>
+            Quick nap
+          </div>
+          <div class="dk-nap-btns">
+            <button class="dk-nap-btn" type="button">30m</button>
+            <button class="dk-nap-btn" type="button">60m</button>
+            <button class="dk-nap-btn" type="button">90m</button>
+          </div>
+        </section>
+
+        <section class="dk-card dk-sound" aria-label="Sleep sounds">
+          <span class="dk-sound-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Zm13 0a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>
+          </span>
+          <div class="dk-sound-copy"><b>Sleep sounds</b><small id="dk-sound-status">White noise · on</small></div>
+          <button class="dk-toggle" id="dk-toggle" type="button" role="switch" aria-checked="true" aria-label="Sleep sounds"></button>
+        </section>
+      </aside>
+    </div>
+  </section>
+
+  <section class="after" aria-label="Bedside mode and design notes">
+    <div class="phone-col">
+      <div class="phone dk-phone" role="img" aria-label="Daybreak bedside mode phone prototype: starry navy screen with a coral sticker moon, large clock, and wake-up pill">
+        <div class="phone-screen">
+          <div class="phone-notch"></div>
+          <svg class="dkp-stars" viewBox="0 0 232 496" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M38 94l3 8.6 8.6 3-8.6 3-3 8.6-3-8.6-8.6-3 8.6-3Z" fill="#ffd052"/>
+            <path d="M196 106l2.2 6.2 6.2 2.2-6.2 2.2-2.2 6.2-2.2-6.2-6.2-2.2 6.2-2.2Z" fill="#fff6e8" opacity=".9"/>
+            <path d="M196 248l1.7 4.8 4.8 1.7-4.8 1.7-1.7 4.8-1.7-4.8-4.8-1.7 4.8-1.7Z" fill="#ffd052" opacity=".85"/>
+            <circle cx="34" cy="262" r="2.4" fill="#fff6e8" opacity=".65"/>
+            <circle cx="58" cy="62" r="1.8" fill="#fff6e8" opacity=".55"/>
+            <circle cx="178" cy="54" r="1.8" fill="#fff6e8" opacity=".6"/>
+            <circle cx="208" cy="188" r="2" fill="#fff6e8" opacity=".55"/>
+            <path d="M209 173l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2Z" fill="#ff8174"/>
+            <circle cx="190" cy="360" r="2.2" fill="#fff6e8" opacity=".55"/>
+          </svg>
+          <div class="dkp-top">
+            <span class="dkp-badge"><i></i>RED · SLEEP</span>
+            <span class="dkp-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+          </div>
+          <div class="dkp-content">
+            <div class="dkp-disc">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <g transform="translate(-15.2 -10.9) scale(.72)">
+                  <path d="M184 65C139 55 90 79 73 124c-20 54 10 105 60 119 49 14 96-10 114-52-35 15-78-3-93-38-14-34 1-69 30-88Z" fill="#ff8174" stroke="#222741" stroke-width="7.4" stroke-linejoin="round"/>
+                  <path d="M92 151q6 12 18 6m22 9q7 12 19 7" fill="none" stroke="#222741" stroke-width="8.5" stroke-linecap="round"/>
+                  <ellipse cx="93" cy="172" rx="12" ry="6.4" fill="#ffd0c8" transform="rotate(13 93 171)"/>
+                  <ellipse cx="153" cy="194" rx="12" ry="6.4" fill="#ffd0c8" transform="rotate(15 153 193)"/>
+                </g>
+                <path d="M151 42h13l-13 18h14" fill="none" stroke="#222741" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M36 92l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4Z" fill="#ffd052" stroke="#222741" stroke-width="2.6" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Time to sleep</h3>
+            <p>Snuggle up and rest.</p>
+            <div class="dkp-time"><span>7:42</span><small>PM</small></div>
+            <div class="dkp-next">Wake up at 6:45 AM <b>· in 10h 3m</b></div>
+          </div>
+          <div class="dkp-foot"><span>On schedule</span><span>White noise · on</span></div>
+        </div>
+      </div>
+      <p class="caption">Bedside mode · starry-night switch</p>
+    </div>
+
+    <div class="notes">
+      <div class="note-block">
+        <h2>Why it sings</h2>
+        <ul class="points">
+          <li>Color becomes navigation: each routine stop is a chunky block you can read at a glance.</li>
+          <li>Rounded display type and offset shadows feel friendly and toy-like without turning the whole app into a cartoon.</li>
+          <li>The light setup screen is easy to read in daylight; bedside flips to a starry navy theme so it stays sleep-friendly.</li>
+        </ul>
+      </div>
+      <div class="split">
+        <div class="mini"><strong>Best for</strong><span>A playful, distinctive brand that feels made for little kids and their grown-ups.</span></div>
+        <div class="mini"><strong>Watch-out</strong><span>A light home screen feels less drowsy at night; needs a reliable theme switch and more custom components.</span></div>
+      </div>
+      <div class="note-block">
+        <h2>Palette</h2>
+        <div class="swatches">
+          <span class="swatch"><i style="--sw:#fff6e8"></i>Paper</span>
+          <span class="swatch"><i style="--sw:#222741"></i>Ink</span>
+          <span class="swatch"><i style="--sw:#ff8174"></i>Coral</span>
+          <span class="swatch"><i style="--sw:#ffd052"></i>Sun</span>
+          <span class="swatch"><i style="--sw:#7bd981"></i>Leaf</span>
+          <span class="swatch"><i style="--sw:#dfe6ff"></i>Periwinkle</span>
+        </div>
+      </div>
+      <p class="tip">Try it: tap a stop on Tonight’s plan, the color dots, or the sound switch.</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const app = document.getElementById('dk-app');
+  const sheet = document.querySelector('.sheet');
+  const stages = {
+    sleep: { badge: 'RED · SLEEP TIME', title: 'Time to sleep', desc: 'Snuggle up and rest.', time: '7:42', period: 'PM', until: '10h 3m', untilLabel: 'to wake-up', accent: '#ff8174' },
+    quiet: { badge: 'YELLOW · QUIET TIME', title: 'Quiet time', desc: 'Play quietly in your room.', time: '6:12', period: 'AM', until: '33m', untilLabel: 'to wake-up', accent: '#ffd052' },
+    rise: { badge: 'GREEN · GET UP', title: 'Time to get up!', desc: 'Good morning! You can come out now.', time: '6:45', period: 'AM', until: '12h 45m', untilLabel: 'to bedtime', accent: '#7bd981' }
+  };
+  function setStage(stage) {
+    const copy = stages[stage];
+    if (!copy) return;
+    app.dataset.stage = stage;
+    sheet.style.setProperty('--mock-accent', copy.accent);
+    document.getElementById('dk-badge').textContent = copy.badge;
+    document.getElementById('dk-title').textContent = copy.title;
+    document.getElementById('dk-desc').textContent = copy.desc;
+    document.getElementById('dk-time').textContent = copy.time;
+    document.getElementById('dk-period').textContent = copy.period;
+    document.getElementById('dk-until').textContent = copy.until;
+    document.getElementById('dk-until-label').textContent = copy.untilLabel;
+    document.querySelector('.dk-clock').setAttribute('aria-label', copy.time + ' ' + copy.period);
+    app.querySelectorAll('[data-dk-stage]').forEach(button => {
+      const on = button.dataset.dkStage === stage;
+      button.classList.toggle('on', on && button.classList.contains('dk-sw'));
+      button.classList.toggle('active', on && button.classList.contains('dk-row'));
+      button.setAttribute('aria-pressed', String(on));
+    });
+  }
+  app.querySelectorAll('[data-dk-stage]').forEach(button => {
+    button.addEventListener('click', () => setStage(button.dataset.dkStage));
+  });
+  const toggle = document.getElementById('dk-toggle');
+  const status = document.getElementById('dk-sound-status');
+  toggle.addEventListener('click', () => {
+    const on = toggle.getAttribute('aria-checked') !== 'true';
+    toggle.setAttribute('aria-checked', String(on));
+    toggle.classList.toggle('off', !on);
+    status.textContent = on ? 'White noise · on' : 'White noise · off';
+  });
+})();
+</script>
+</body>
+</html>

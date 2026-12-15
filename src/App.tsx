@@ -132,30 +132,35 @@ function LittleLight() {
   const soundTimer = sound.playback?.endsAt != null ? ` · ends ${formatClockTime(new Date(sound.playback.endsAt))}` : '';
   const resumeSound = sound.playback && !sound.playing && !sound.loading ? sound.resume : undefined;
   const toggleSound = () => sound.toggle(settings);
-  const wide = width >= 820;
   const horizontal = clockView && width > height && width >= 560;
-  const artworkSize = clockView
-    ? Math.floor(Math.min(400, width * (horizontal ? .41 : .88), height * (horizontal ? .62 : .44)))
-    : Math.floor(Math.min(310, width * (wide ? .34 : .57)));
   const caption = current.temporary?.kind === 'nap' ? 'A little nap in progress' : current.temporary ? 'A temporary little light' : 'On schedule';
   const nextLabel = current.temporary ? current.temporary.kind === 'nap' ? 'Nap ends' : 'Your routine returns' : STAGE_COPY[schedule.nextStage].next;
   const next = preview ? 'Color preview · Saved routine unchanged'
     : `${current.temporary ? '' : 'Next: '}${nextLabel} at ${formatClockTime(current.nextAt)}`;
   const countdown = settings.showCountdown && !preview
     ? countdownText(now, current.nextAt) : null;
-  const clock = <ClockPanel stage={current.stage} now={now} palette={palette} brightness={settings.brightness}
-    artworkSize={artworkSize} animated={appState === 'active' && !draft} horizontal={horizontal} showClock={settings.showClock} next={next} countdown={countdown} caption={caption}
-    session={clockView ? { openSettings, promptHold, wake, sound: soundStatus + soundTimer, resumeSound, notice: draft ? null : notice } : undefined}
-    preview={!clockView ? { selected: preview, select: setPreview, next: () => setPreview(previous => previous ? nextPreview(previous) : null),
-      dismiss: () => setPreview(null) } : undefined} />;
+  const previewControls = {
+    selected: preview,
+    select: setPreview,
+    next: () => setPreview(previous => previous ? nextPreview(previous) : null),
+    dismiss: () => setPreview(null),
+  };
 
   return (
     <SafeAreaView style={styles.screen} edges={clockView ? [] : undefined}>
       <StatusBar style="light" hidden={clockView && !draft} />
-      {clockView ? clock : (
-        <Home wide={wide} clock={clock} session={session} wake={wake} start={startClock} startNap={startTimedNap} settings={openSettings}
-          schedule={schedule} quiet={settings.yellowEnabled} stage={current.temporary?.stage ?? schedule.stage} palette={palette}
-          sound={{ enabled: !!sound.playback, status: soundStatus + soundTimer, toggle: toggleSound, resume: resumeSound }} />
+      {clockView ? (
+        <ClockPanel stage={current.stage} now={now} palette={palette} brightness={settings.brightness}
+          horizontal={horizontal} showClock={settings.showClock} next={next} countdown={countdown} caption={caption}
+          session={{ openSettings, promptHold, wake, sound: soundStatus + soundTimer, resumeSound, notice: draft ? null : notice }} />
+      ) : (
+        <Home width={width} now={now} stage={current.stage} palette={palette} brightness={settings.brightness}
+          schedule={schedule} quiet={settings.yellowEnabled} session={session} wake={wake}
+          sound={{ enabled: !!sound.playback, status: soundStatus + soundTimer, toggle: toggleSound, resume: resumeSound }}
+          start={startClock} startNap={startTimedNap} settings={openSettings} showClock={settings.showClock}
+          caption={caption} next={next} countdown={countdown}
+          previewSelected={previewControls.selected} previewSelect={previewControls.select}
+          previewNext={previewControls.next} previewDismiss={previewControls.dismiss} />
       )}
       {notice && !draft && !clockView && <View style={styles.notice}>
         <Text style={styles.noticeText} accessibilityLiveRegion="polite">{notice}</Text>

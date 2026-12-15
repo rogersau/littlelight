@@ -11,7 +11,7 @@
     ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#141218",
+    "backgroundColor": "#150b13",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.rogersau.littlelight"
@@ -22,7 +22,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "themeColor": "#141218",
+      "themeColor": "#150b13",
       "favicon": "./assets/icon.png"
     },
     "plugins": [

@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Light — Option 02: Hush</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body {
+    font-family: var(--font-sans, "Inter", "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--foreground, #e9e6e1);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; color: inherit; }
+  .sheet { width: 100%; --hush-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; --hush-sans: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif; --mock-accent: #ff8d9a; }
+  .intro { padding: 4px 4px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .kicker { font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--secondary, rgba(128,128,128,.16)); color: var(--foreground, #e9e6e1); }
+  h1 { margin: 0; font-family: var(--hush-serif); font-weight: 500; font-size: clamp(38px, 6.4vw, 52px); line-height: 1; letter-spacing: -.03em; }
+  .lede { margin: 0; max-width: 62ch; color: var(--muted-foreground, #9a9a9a); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+
+  /* ---------- App mockup ---------- */
+  .hush-app {
+    position: relative; isolation: isolate; width: 100%; overflow: hidden; border-radius: 26px;
+    background: #080912; color: #f6f0e8; font-family: var(--hush-sans);
+    box-shadow: 0 36px 70px -34px rgba(0,0,0,.78), 0 0 0 1px rgba(255,255,255,.08);
+    --accent: #ff9a9f; --accent-strong: #ff6d82; --accent-deep: #c93b60; --glow: rgba(255,80,112,.42); --ambient2: rgba(94,88,255,.12); --on-accent: #1a0b14;
+  }
+  .hush-app[data-stage="quiet"] { --accent: #ffd38c; --accent-strong: #ffad50; --accent-deep: #cc7421; --glow: rgba(255,156,60,.34); --ambient2: rgba(255,92,76,.09); --on-accent: #1c1208; }
+  .hush-app[data-stage="rise"] { --accent: #a9efb9; --accent-strong: #5ddc92; --accent-deep: #2b9d67; --glow: rgba(73,220,145,.3); --ambient2: rgba(82,140,255,.10); --on-accent: #071a12; }
+  .hush-glow { position: absolute; inset: 0; z-index: 0; pointer-events: none; background:
+    radial-gradient(52% 78% at 27% 54%, var(--glow), transparent 68%),
+    radial-gradient(46% 58% at 86% 8%, var(--ambient2), transparent 70%),
+    linear-gradient(180deg, #0b0c17 0%, #080912 100%);
+    transition: background .6s ease; }
+  .hush-glow::after { content: ""; position: absolute; inset: 0; opacity: .16; background-image: radial-gradient(rgba(255,255,255,.7) .6px, transparent .9px); background-size: 46px 46px; mask-image: linear-gradient(180deg, #000 0%, transparent 62%); }
+  .hush-app > *:not(.hush-glow) { position: relative; z-index: 1; }
+
+  .hush-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px 8px; }
+  .hush-brand { display: flex; align-items: center; gap: 9px; color: #f6f0e8; font-family: var(--hush-serif); font-size: 23px; letter-spacing: -.015em; line-height: 1; }
+  .hush-brand svg { width: 18px; height: 18px; color: var(--accent); transition: color .5s ease; filter: drop-shadow(0 0 8px var(--accent)); }
+  .hush-settings { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: rgba(246,240,232,.58); font-size: 12px; font-weight: 600; transition: color .2s, background .2s; }
+  .hush-settings:hover { color: #f6f0e8; background: rgba(246,240,232,.06); }
+  .hush-settings svg { width: 14px; height: 14px; }
+
+  .hush-body { display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr); gap: 12px; align-items: center; padding: 0 26px 16px 20px; }
+  .hush-visual { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+  .hush-orb-wrap { position: relative; width: 332px; height: 332px; max-width: 100%; display: grid; place-items: center; }
+  .hush-orbit { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; }
+  .hush-orbit-1 { width: 100%; height: 100%; border: 1px solid rgba(246,240,232,.065); }
+  .hush-orbit-1::after { content: ""; position: absolute; top: 12%; right: 15%; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px 2px var(--accent); opacity: .75; transition: background .5s, box-shadow .5s; }
+  .hush-orbit-2 { width: 88%; height: 88%; border: 1px dashed rgba(246,240,232,.085); }
+  .hush-orb { position: relative; width: 94%; height: 94%; display: block; overflow: visible; filter: drop-shadow(0 26px 34px rgba(0,0,0,.42)); transition: filter .5s ease; }
+  .hush-art { display: none; }
+  .hush-app[data-stage="sleep"] .hush-art-sleep,
+  .hush-app[data-stage="quiet"] .hush-art-quiet,
+  .hush-app[data-stage="rise"] .hush-art-rise { display: block; }
+  .hush-preview { display: flex; align-items: center; gap: 8px; margin-top: -6px; color: rgba(246,240,232,.4); font-size: 9px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+  .hush-switch { width: 15px; height: 15px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); opacity: .5; transition: opacity .2s, transform .2s, box-shadow .2s; }
+  .hush-switch:hover { opacity: .9; transform: scale(1.12); }
+  .hush-switch.on { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px #0a0b14, 0 0 0 3.5px var(--sw); }
+
+  .hush-copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: 2px; }
+  .hush-badge { display: inline-flex; align-items: center; gap: 7px; color: var(--accent); font-size: 9.5px; font-weight: 800; letter-spacing: .16em; transition: color .4s; }
+  .hush-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px 2px var(--accent-strong); }
+  .hush-title { margin: 12px 0 9px; font-family: var(--hush-serif); font-weight: 400; font-size: 55px; line-height: .95; letter-spacing: -.035em; color: #f6f0e8; text-wrap: balance; }
+  .hush-desc { margin: 0; max-width: 29ch; font-size: 14.5px; line-height: 1.48; color: rgba(246,240,232,.58); text-wrap: pretty; }
+  .hush-clock { display: flex; align-items: baseline; gap: 6px; margin-top: 15px; color: #f6f0e8; font-variant-numeric: tabular-nums; }
+  .hush-clock span { font-size: 48px; font-weight: 300; line-height: .95; letter-spacing: -.04em; }
+  .hush-clock small { font-size: 10px; font-weight: 700; letter-spacing: .16em; opacity: .48; }
+  .hush-next { display: inline-flex; align-items: center; gap: 6px; margin-top: 11px; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(246,240,232,.09); background: rgba(246,240,232,.045); color: rgba(246,240,232,.78); font-size: 11.5px; line-height: 1.3; }
+  .hush-next svg { width: 13px; height: 13px; color: var(--accent); flex: none; }
+  .hush-next b { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .hush-start { position: relative; overflow: hidden; width: 100%; min-height: 50px; margin-top: 17px; padding: 0 12px 0 11px; border: 0; border-radius: 17px; display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%); color: var(--on-accent); font-family: var(--hush-sans); font-size: 13.5px; font-weight: 800; letter-spacing: -.005em; box-shadow: 0 18px 38px -16px var(--accent-strong); transition: transform .18s ease, box-shadow .25s ease, background .5s ease; }
+  .hush-start::before { content: ""; position: absolute; inset: 0 0 auto; height: 50%; background: linear-gradient(180deg, rgba(255,255,255,.2), transparent); pointer-events: none; }
+  .hush-start:hover { transform: translateY(-1px); box-shadow: 0 22px 42px -16px var(--accent-strong); }
+  .hush-start:active { transform: translateY(1px); }
+  .hush-play { width: 30px; height: 30px; border-radius: 50%; background: rgba(8,9,18,.9); color: var(--accent); display: grid; place-items: center; flex: none; position: relative; }
+  .hush-play svg { width: 10px; height: 10px; margin-left: 1.5px; }
+  .hush-start-label { position: relative; }
+  .hush-arrow { position: relative; margin-left: auto; font-size: 16px; font-weight: 500; opacity: .65; }
+  .hush-quick { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; width: 100%; margin-top: 12px; }
+  .hush-quick-label { margin-right: 1px; font-size: 9px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(246,240,232,.36); }
+  .hush-chip { min-height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(246,240,232,.11); background: rgba(246,240,232,.03); color: rgba(246,240,232,.7); font-size: 10.5px; font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+  .hush-chip:hover { background: rgba(246,240,232,.09); color: #f6f0e8; border-color: rgba(246,240,232,.2); }
+  .hush-sound { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 10px; color: rgba(246,240,232,.48); white-space: nowrap; }
+  .hush-sound svg { width: 13px; height: 13px; }
+
+  .hush-rail { display: flex; align-items: center; gap: 8px; min-height: 54px; margin: 0 24px 20px; padding: 8px 14px; border-radius: 20px; border: 1px solid rgba(246,240,232,.075); background: rgba(246,240,232,.035); backdrop-filter: blur(12px); }
+  .hush-leg { display: flex; align-items: center; gap: 8px; flex: none; padding: 5px 6px; border: 0; border-radius: 11px; background: transparent; text-align: left; color: rgba(246,240,232,.46); transition: background .2s, color .2s; }
+  .hush-leg:hover { background: rgba(246,240,232,.045); color: rgba(246,240,232,.78); }
+  .hush-leg.active { color: #f6f0e8; background: rgba(246,240,232,.045); }
+  .hush-leg i { width: 7px; height: 7px; border-radius: 50%; background: var(--leg); opacity: .5; flex: none; transition: opacity .3s, box-shadow .3s; }
+  .hush-leg.active i { opacity: 1; box-shadow: 0 0 10px var(--leg); }
+  .hush-leg b { display: block; font-size: 11.5px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .hush-leg small { display: block; margin-top: 1px; font-size: 8.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .58; }
+  .hush-connector { flex: 1; min-width: 8px; height: 1px; background: linear-gradient(90deg, rgba(246,240,232,.15), rgba(246,240,232,.035)); }
+  .hush-rail-note { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; padding-left: 2px; font-size: 9.5px; color: rgba(246,240,232,.36); white-space: nowrap; }
+  .hush-rail-note b { display: inline-flex; align-items: center; gap: 5px; color: rgba(246,240,232,.74); font-weight: 600; font-size: 10.5px; }
+  .hush-rail-note b::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 7px var(--accent); }
+
+  /* ---------- Phone bedside mock ---------- */
+  .after { margin-top: 24px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 26px; align-items: start; }
+  .phone-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .phone { width: 248px; height: 512px; padding: 8px; border-radius: 44px; background: #0d0f18; flex: none; position: relative; box-shadow: 0 32px 56px -26px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.11), inset 0 0 0 2px rgba(255,255,255,.05); }
+  .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #080912; font-family: var(--hush-sans); color: #f6f0e8; }
+  .phone-notch { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 76px; height: 22px; border-radius: 999px; background: #04050a; z-index: 6; }
+  .hush-phone .phone-screen { background: radial-gradient(70% 46% at 50% 35%, rgba(255,86,118,.3), transparent 72%), #080912; }
+  .hush-phone .phone-screen::before { content: ""; position: absolute; inset: 0; opacity: .2; background-image: radial-gradient(rgba(255,255,255,.75) .6px, transparent .9px); background-size: 38px 38px; mask-image: linear-gradient(180deg, #000 0%, transparent 55%); }
+  .hp-top { position: absolute; top: 43px; left: 18px; right: 18px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hp-badge { display: inline-flex; align-items: center; gap: 5px; color: #ffb4c0; font-size: 8px; font-weight: 800; letter-spacing: .15em; }
+  .hp-badge i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: 0 0 7px #ff6d82; }
+  .hp-lock { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(246,240,232,.05); border: 1px solid rgba(246,240,232,.1); color: rgba(246,240,232,.7); }
+  .hp-lock svg { width: 12px; height: 12px; }
+  .hp-content { position: absolute; top: 73px; left: 18px; right: 18px; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .hp-orb { width: 198px; height: 198px; display: block; filter: drop-shadow(0 18px 26px rgba(0,0,0,.4)); }
+  .hp-content h3 { margin: 1px 0 0; font-family: var(--hush-serif); font-weight: 400; font-size: 31px; line-height: 1; letter-spacing: -.03em; }
+  .hp-content p { margin: 6px 0 0; font-size: 11.5px; color: rgba(246,240,232,.52); }
+  .hp-time { display: flex; align-items: baseline; gap: 5px; margin-top: 9px; font-variant-numeric: tabular-nums; }
+  .hp-time span { font-size: 58px; font-weight: 300; line-height: .95; letter-spacing: -.045em; }
+  .hp-time small { font-size: 9.5px; font-weight: 700; letter-spacing: .16em; opacity: .45; }
+  .hp-next { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin-top: 9px; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(246,240,232,.09); background: rgba(246,240,232,.045); font-size: 9.5px; line-height: 1.3; color: rgba(246,240,232,.76); }
+  .hp-next b { color: #ffb1bf; font-weight: 600; }
+  .hp-foot { position: absolute; left: 20px; right: 20px; bottom: 17px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 8.5px; color: rgba(246,240,232,.38); }
+  .hp-live { display: inline-flex; align-items: center; gap: 5px; }
+  .hp-live::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #ff8d9a; box-shadow: 0 0 7px #ff6d82; }
+  .caption { font-size: 12px; line-height: 1.4; color: var(--muted-foreground, #9a9a9a); text-align: center; }
+
+  /* ---------- Review notes ---------- */
+  .notes { display: flex; flex-direction: column; gap: 16px; padding-top: 2px; min-width: 0; }
+  .note-block h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .points { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .points li { position: relative; padding-left: 15px; font-size: 13.5px; line-height: 1.5; color: var(--foreground, #e9e6e1); text-wrap: pretty; }
+  .points li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--mock-accent, var(--primary, #888)); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini { padding: 10px 12px; border-radius: var(--radius, 12px); border: 1px solid var(--border, rgba(128,128,128,.25)); background: var(--card, rgba(128,128,128,.08)); min-width: 0; }
+  .mini strong { display: block; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--muted-foreground, #9a9a9a); }
+  .mini span { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: var(--foreground, #e9e6e1); text-wrap: pretty; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted-foreground, #9a9a9a); white-space: nowrap; }
+  .swatch i { width: 15px; height: 15px; border-radius: 5px; display: block; border: 1px solid rgba(128,128,128,.35); background: var(--sw); flex: none; }
+  .tip { margin: 0; padding-left: 11px; border-left: 2px solid var(--mock-accent, #888); font-size: 12.5px; line-height: 1.5; color: var(--muted-foreground, #9a9a9a); }
+
+  @media (max-width: 660px) {
+    .hush-rail-note { display: none; }
+  }
+  @media (max-width: 620px) {
+    .after { grid-template-columns: 1fr; gap: 22px; }
+    .split { grid-template-columns: 1fr; }
+    .hush-body { grid-template-columns: 1fr; gap: 13px; padding: 0 20px 18px; }
+    .hush-orb-wrap { width: 300px; height: 300px; }
+    .hush-copy { align-items: center; text-align: center; }
+    .hush-desc { max-width: 34ch; }
+    .hush-quick { justify-content: center; }
+    .hush-sound { margin-left: 0; }
+    .hush-next { justify-content: center; }
+  }
+  @media (max-width: 560px) {
+    .hush-top { padding: 12px 16px 6px; }
+    .hush-rail { margin: 0 12px 12px; padding: 7px 8px; gap: 2px; }
+    .hush-leg { flex: 1; justify-content: center; gap: 6px; padding: 6px 3px; }
+    .hush-connector { display: none; }
+    .hush-title { font-size: 47px; }
+    .hush-orb-wrap { width: 274px; height: 274px; }
+    .hush-copy { padding-top: 0; }
+  }
+  @media (max-width: 390px) {
+    .hush-leg { gap: 4px; }
+    .hush-leg b { font-size: 10px; }
+    .hush-leg small { font-size: 7.5px; letter-spacing: .06em; }
+    .hush-leg i { width: 6px; height: 6px; }
+    .hush-title { font-size: 43px; }
+    .hush-start { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="intro">
+    <div class="kicker-row">
+      <span class="kicker">Option 02</span>
+      <span class="pill">Calm · glassy · premium</span>
+    </div>
+    <h1>Hush</h1>
+    <p class="lede">The same cozy night, stripped back to one glowing lantern. Deep ink, soft ambient light, and a single glass rail make the screen feel quieter — closer to a sleep app than a dashboard.</p>
+  </header>
+
+  <section class="hush-app" id="hush-app" data-stage="sleep" aria-label="Hush home screen prototype">
+    <div class="hush-glow" aria-hidden="true"></div>
+
+    <header class="hush-top">
+      <div class="hush-brand">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8c.7 5.3 4.1 8.7 9.4 9.4-5.3.7-8.7 4.1-9.4 9.4-.7-5.3-4.1-8.7-9.4-9.4 5.3-.7 8.7-4.1 9.4-9.4Z"/></svg>
+        <span>little light</span>
+      </div>
+      <button class="hush-settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+        <span>Settings</span>
+      </button>
+    </header>
+
+    <div class="hush-body">
+      <div class="hush-visual">
+        <div class="hush-orb-wrap">
+          <span class="hush-orbit hush-orbit-1" aria-hidden="true"></span>
+          <span class="hush-orbit hush-orbit-2" aria-hidden="true"></span>
+          <svg class="hush-orb" viewBox="0 0 360 360" aria-hidden="true">
+            <defs>
+              <radialGradient id="hush-halo" cx="50%" cy="50%" r="50%">
+                <stop offset="0" stop-color="var(--accent-strong)" stop-opacity=".4"/>
+                <stop offset=".56" stop-color="var(--accent-strong)" stop-opacity=".16"/>
+                <stop offset="1" stop-color="var(--accent-strong)" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="hush-glass" cx="36%" cy="26%" r="82%">
+                <stop offset="0" stop-color="var(--accent)" stop-opacity=".25"/>
+                <stop offset=".46" stop-color="#171a2b" stop-opacity=".96"/>
+                <stop offset="1" stop-color="#070812"/>
+              </radialGradient>
+              <radialGradient id="hush-character" cx="30%" cy="22%" r="88%">
+                <stop offset="0" stop-color="var(--accent)"/>
+                <stop offset=".56" stop-color="var(--accent-strong)"/>
+                <stop offset="1" stop-color="var(--accent-deep)"/>
+              </radialGradient>
+              <linearGradient id="hush-horizon" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--accent)" stop-opacity=".46"/>
+                <stop offset="1" stop-color="#080912" stop-opacity=".97"/>
+              </linearGradient>
+              <clipPath id="hush-clip"><circle cx="180" cy="180" r="148"/></clipPath>
+            </defs>
+            <circle cx="180" cy="180" r="178" fill="url(#hush-halo)"/>
+            <circle cx="180" cy="180" r="148" fill="url(#hush-glass)"/>
+            <g clip-path="url(#hush-clip)">
+              <!-- Sleep -->
+              <g class="hush-art hush-art-sleep">
+                <circle cx="256" cy="94" r="2" fill="#ffe1e5" opacity=".8"/>
+                <circle cx="91" cy="108" r="1.5" fill="#ffe1e5" opacity=".6"/>
+                <circle cx="276" cy="176" r="1.3" fill="#ffe1e5" opacity=".55"/>
+                <path d="M258 127l2.5 6.8 6.8 2.5-6.8 2.5-2.5 6.8-2.5-6.8-6.8-2.5 6.8-2.5Z" fill="var(--accent)" opacity=".85"/>
+                <path d="M89 205l1.9 5.2 5.2 1.9-5.2 1.9-1.9 5.2-1.9-5.2-5.2-1.9 5.2-1.9Z" fill="var(--accent)" opacity=".55"/>
+                <ellipse cx="188" cy="180" rx="104" ry="98" fill="var(--accent)" opacity=".09"/>
+                <path d="M26 290Q110 250 180 268T334 278V344H26Z" fill="url(#hush-horizon)"/>
+                <path d="M57 290q42-22 85-8t80-1q38-9 79-2" fill="none" stroke="var(--accent)" stroke-opacity=".3" stroke-width="1.5" stroke-linecap="round"/>
+                <g transform="translate(4 10) scale(1.1)">
+                  <path d="M184 65C139 55 90 79 73 124c-20 54 10 105 60 119 49 14 96-10 114-52-35 15-78-3-93-38-14-34 1-69 30-88Z" fill="url(#hush-character)" stroke="#ffe3e6" stroke-opacity=".38" stroke-width="1.3"/>
+                  <path d="M82 130c13-34 43-54 73-57M177 216c17 2 35-3 50-15" fill="none" stroke="#ffe3e6" stroke-width="2.2" stroke-linecap="round" opacity=".36"/>
+                  <circle cx="105" cy="124" r="5.1" fill="var(--accent-deep)" opacity=".32"/>
+                  <circle cx="113" cy="105" r="2.2" fill="var(--accent-deep)" opacity=".3"/>
+                  <circle cx="190" cy="219" r="3.4" fill="var(--accent-deep)" opacity=".36"/>
+                  <ellipse cx="94" cy="171" rx="11" ry="5.7" fill="#ffe1e5" opacity=".65" transform="rotate(13 93 171)"/>
+                  <ellipse cx="153" cy="193" rx="11" ry="5.7" fill="#ffe1e5" opacity=".65" transform="rotate(15 153 193)"/>
+                  <path d="M92 151q6 12 18 6m22 9q7 12 19 7m-36 9q4 8 11 5" fill="none" stroke="#1b1322" stroke-width="3.8" stroke-linecap="round"/>
+                  <path d="m98 157-3 3m43 13-3 3" stroke="#1b1322" opacity=".7" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M181 145l8-2-6 10 8-2m7-22 10-3-7 12 10-3" fill="none" stroke="#ffe1e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+                </g>
+              </g>
+              <!-- Quiet -->
+              <g class="hush-art hush-art-quiet">
+                <circle cx="257" cy="99" r="1.8" fill="#fff1d8" opacity=".7"/>
+                <circle cx="88" cy="120" r="1.4" fill="#fff1d8" opacity=".55"/>
+                <path d="M91 86l2.1 5.7 5.7 2.1-5.7 2.1-2.1 5.7-2.1-5.7-5.7-2.1 5.7-2.1Z" fill="var(--accent)" opacity=".65"/>
+                <g transform="translate(7 17) scale(1.08)">
+                  <path d="M107 146a64 64 0 0 1 105 0" fill="none" stroke="var(--accent)" stroke-width="13" opacity=".14"/>
+                  <path d="M160 84V64m-37 28-8-15m82 15 8-15M94 115l-13-10m145 10 13-10M78 155l-12-4m176 4 12-4M76 184H62m182 0h14" fill="none" stroke="var(--accent)" stroke-width="4.8" stroke-linecap="round" opacity=".92"/>
+                  <path d="M87 187a73 73 0 1 1 146 0v23H87Z" fill="url(#hush-character)" stroke="#fff0d2" stroke-opacity=".45" stroke-width="1.4"/>
+                  <path d="M98 153c16-29 45-40 69-40" fill="none" stroke="#fff4da" stroke-width="2.1" stroke-linecap="round" opacity=".55"/>
+                  <path d="M124 161q7-10 15 0m41 0q7-10 15 0m-48 11q13 15 27 0" fill="none" stroke="#2a180b" stroke-width="3.6" stroke-linecap="round"/>
+                  <ellipse cx="121" cy="174" rx="8" ry="4.3" fill="#fff0d2" opacity=".55"/>
+                  <ellipse cx="199" cy="174" rx="8" ry="4.3" fill="#fff0d2" opacity=".55"/>
+                </g>
+                <path d="M26 266c44-23 86-21 126-6 30 10 70 4 102-9 28-11 56-5 80 8v85H26Z" fill="url(#hush-horizon)"/>
+                <path d="M55 270q48-22 96-8c32 10 64 8 96-3 26-8 48-6 68 3" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" opacity=".38"/>
+                <path d="M78 292q32-9 62-2m88-4q30 6 58-5" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-linecap="round" opacity=".2"/>
+              </g>
+              <!-- Rise -->
+              <g class="hush-art hush-art-rise">
+                <circle cx="265" cy="95" r="2" fill="#eaffef" opacity=".7"/>
+                <circle cx="95" cy="101" r="1.5" fill="#eaffef" opacity=".55"/>
+                <path d="M259 218l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2Z" fill="var(--accent)" opacity=".6"/>
+                <ellipse cx="182" cy="176" rx="112" ry="108" fill="var(--accent)" opacity=".08"/>
+                <g transform="translate(13.6 15.7) scale(1.04)">
+                  <path d="M160 73V50" stroke="var(--accent)" stroke-width="5.6" stroke-linecap="round"/>
+                  <path d="M202.5 84.4 214 64.5M233.6 115.5 253.5 104M245 158h23M233.6 200.5 253.5 212M202.5 231.6 214 251.5M160 243v23M117.5 231.6 106 251.5M86.4 200.5 66.5 212M75 158H52M86.4 115.5 66.5 104M117.5 84.4 106 64.5" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" opacity=".78" fill="none"/>
+                  <circle cx="160" cy="158" r="71" fill="url(#hush-character)" stroke="#eafff0" stroke-opacity=".42" stroke-width="1.5"/>
+                  <path d="M100 140c7-20 23-36 45-42m37 118q19-6 30-23" fill="none" stroke="#f1fff4" stroke-width="2.2" stroke-linecap="round" opacity=".48"/>
+                  <path d="M124 135q6-6 13-3m45 0q7-3 13 3" fill="none" stroke="#0c1f15" stroke-width="2.5" stroke-linecap="round" opacity=".78"/>
+                  <ellipse cx="133" cy="151" rx="6.3" ry="9" fill="#0c1f15"/>
+                  <ellipse cx="187" cy="151" rx="6.3" ry="9" fill="#0c1f15"/>
+                  <circle cx="131.3" cy="147.7" r="2.15" fill="#f7ffe7"/>
+                  <circle cx="185.3" cy="147.7" r="2.15" fill="#f7ffe7"/>
+                  <ellipse cx="119" cy="170" rx="9.8" ry="4.9" fill="#f2ffe4" opacity=".45"/>
+                  <ellipse cx="201" cy="170" rx="9.8" ry="4.9" fill="#f2ffe4" opacity=".45"/>
+                  <path d="M141 169q19 8 38 0c-1 13-8 22-19 22s-18-9-19-22Z" fill="#0c1f15"/>
+                  <path d="M151 185q9-6 18 0-9 6-18 0Z" fill="#eaffef" opacity=".86"/>
+                </g>
+              </g>
+            </g>
+            <circle cx="180" cy="180" r="148" fill="none" stroke="rgba(255,255,255,.17)" stroke-width="1.2"/>
+            <circle cx="180" cy="180" r="140" fill="none" stroke="rgba(255,255,255,.055)" stroke-width="1"/>
+            <path d="M70 122A126 126 0 0 1 156 47" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="hush-preview" role="group" aria-label="Preview a lantern color">
+          <span>Preview</span>
+          <button class="hush-switch on" type="button" data-hush-stage="sleep" style="--sw:#ff8d9a" aria-label="Preview sleep" aria-pressed="true"></button>
+          <button class="hush-switch" type="button" data-hush-stage="quiet" style="--sw:#ffc16a" aria-label="Preview quiet time" aria-pressed="false"></button>
+          <button class="hush-switch" type="button" data-hush-stage="rise" style="--sw:#8de5a4" aria-label="Preview get up" aria-pressed="false"></button>
+        </div>
+      </div>
+
+      <div class="hush-copy">
+        <div class="hush-badge"><i class="hush-dot"></i><span id="hush-badge">RED · TIME TO SLEEP</span></div>
+        <h2 class="hush-title" id="hush-title">Time to sleep</h2>
+        <p class="hush-desc" id="hush-desc">Snuggle up and rest.</p>
+        <div class="hush-clock" aria-label="7:42 PM"><span id="hush-time">7:42</span><small id="hush-period">PM</small></div>
+        <div class="hush-next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span id="hush-next">Wake up at 6:45 AM</span><b id="hush-until">· in 10h 3m</b>
+        </div>
+        <button class="hush-start" type="button">
+          <span class="hush-play"><svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.5 10 6l-7 4.5Z"/></svg></span>
+          <span class="hush-start-label">Start bedtime clock</span>
+          <span class="hush-arrow" aria-hidden="true">→</span>
+        </button>
+        <div class="hush-quick">
+          <span class="hush-quick-label">Nap now</span>
+          <button class="hush-chip" type="button">30m</button>
+          <button class="hush-chip" type="button">60m</button>
+          <button class="hush-chip" type="button">90m</button>
+          <span class="hush-sound">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Zm13 0a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>
+            White noise · on
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hush-rail" role="group" aria-label="Tonight’s routine">
+      <button class="hush-leg active" type="button" data-hush-stage="sleep" style="--leg:#ff8a98" aria-pressed="true">
+        <i></i><span><b>7:30 PM</b><small>Sleep</small></span>
+      </button>
+      <span class="hush-connector" aria-hidden="true"></span>
+      <button class="hush-leg" type="button" data-hush-stage="quiet" style="--leg:#ffc16a" aria-pressed="false">
+        <i></i><span><b>6:30 AM</b><small>Quiet time</small></span>
+      </button>
+      <span class="hush-connector" aria-hidden="true"></span>
+      <button class="hush-leg" type="button" data-hush-stage="rise" style="--leg:#8de5a4" aria-pressed="false">
+        <i></i><span><b>6:45 AM</b><small>Wake up</small></span>
+      </button>
+      <div class="hush-rail-note"><b>On schedule</b><span>Quiet time on</span></div>
+    </div>
+  </section>
+
+  <section class="after" aria-label="Bedside mode and design notes">
+    <div class="phone-col">
+      <div class="phone hush-phone" role="img" aria-label="Hush bedside mode phone prototype with a glowing sleepy moon, large clock, and wake-up time">
+        <div class="phone-screen">
+          <div class="phone-notch"></div>
+          <div class="hp-top">
+            <span class="hp-badge"><i></i>RED · TIME TO SLEEP</span>
+            <span class="hp-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+          </div>
+          <div class="hp-content">
+            <svg class="hp-orb" viewBox="0 0 300 300" aria-hidden="true">
+              <defs>
+                <radialGradient id="hp-halo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stop-color="#ff6d82" stop-opacity=".55"/>
+                  <stop offset=".6" stop-color="#ff6d82" stop-opacity=".18"/>
+                  <stop offset="1" stop-color="#ff6d82" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="hp-glass" cx="36%" cy="26%" r="82%">
+                  <stop offset="0" stop-color="#ff9a9f" stop-opacity=".26"/>
+                  <stop offset=".46" stop-color="#171a2b" stop-opacity=".96"/>
+                  <stop offset="1" stop-color="#070812"/>
+                </radialGradient>
+                <radialGradient id="hp-char" cx="30%" cy="22%" r="88%">
+                  <stop offset="0" stop-color="#ff9a9f"/>
+                  <stop offset=".56" stop-color="#ff6d82"/>
+                  <stop offset="1" stop-color="#c93b60"/>
+                </radialGradient>
+                <linearGradient id="hp-horizon" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#ff6d82" stop-opacity=".46"/>
+                  <stop offset="1" stop-color="#080912" stop-opacity=".97"/>
+                </linearGradient>
+                <clipPath id="hp-clip"><circle cx="150" cy="150" r="112"/></clipPath>
+              </defs>
+              <circle cx="150" cy="150" r="140" fill="url(#hp-halo)"/>
+              <circle cx="150" cy="150" r="112" fill="url(#hp-glass)"/>
+              <g clip-path="url(#hp-clip)">
+                <circle cx="211" cy="84" r="1.8" fill="#ffe1e5" opacity=".8"/>
+                <circle cx="81" cy="96" r="1.4" fill="#ffe1e5" opacity=".55"/>
+                <path d="M214 108l2.1 5.7 5.7 2.1-5.7 2.1-2.1 5.7-2.1-5.7-5.7-2.1 5.7-2.1Z" fill="#ff9a9f" opacity=".85"/>
+                <path d="M70 207l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6-4.6-1.7 4.6-1.7Z" fill="#ff9a9f" opacity=".55"/>
+                <ellipse cx="154" cy="146" rx="80" ry="76" fill="#ff8d9a" opacity=".1"/>
+                <path d="M24 232Q96 201 150 214T280 222V274H24Z" fill="url(#hp-horizon)"/>
+                <g transform="translate(18.8 18.7) scale(.82)">
+                  <path d="M184 65C139 55 90 79 73 124c-20 54 10 105 60 119 49 14 96-10 114-52-35 15-78-3-93-38-14-34 1-69 30-88Z" fill="url(#hp-char)" stroke="#ffe3e6" stroke-opacity=".38" stroke-width="1.4"/>
+                  <path d="M82 130c13-34 43-54 73-57M177 216c17 2 35-3 50-15" fill="none" stroke="#ffe3e6" stroke-width="2.4" stroke-linecap="round" opacity=".36"/>
+                  <ellipse cx="94" cy="171" rx="11" ry="5.7" fill="#ffe1e5" opacity=".65" transform="rotate(13 93 171)"/>
+                  <ellipse cx="153" cy="193" rx="11" ry="5.7" fill="#ffe1e5" opacity=".65" transform="rotate(15 153 193)"/>
+                  <path d="M92 151q6 12 18 6m22 9q7 12 19 7m-36 9q4 8 11 5" fill="none" stroke="#1b1322" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M181 145l8-2-6 10 8-2m7-22 10-3-7 12 10-3" fill="none" stroke="#ffe1e5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+                </g>
+              </g>
+              <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(255,255,255,.17)" stroke-width="1.2"/>
+              <path d="M69 103A90 90 0 0 1 130 52" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <h3>Time to sleep</h3>
+            <p>Snuggle up and rest.</p>
+            <div class="hp-time"><span>7:42</span><small>PM</small></div>
+            <div class="hp-next">Wake up at 6:45 AM <b>· in 10h 3m</b></div>
+          </div>
+          <div class="hp-foot"><span class="hp-live">On schedule</span><span>Hold for settings</span></div>
+        </div>
+      </div>
+      <p class="caption">Bedside mode · one glow, one time, no clutter</p>
+    </div>
+
+    <div class="notes">
+      <div class="note-block">
+        <h2>Why it sings</h2>
+        <ul class="points">
+          <li>One focal point—the lantern—replaces stacked dashboard cards, so the eye knows exactly where to land.</li>
+          <li>Ambient stage color shifts the whole room between rose, amber, and mint without changing the layout.</li>
+          <li>Bedside mode removes almost everything except the glow, the title, and the time.</li>
+        </ul>
+      </div>
+      <div class="split">
+        <div class="mini"><strong>Best for</strong><span>A calm, premium flagship feel with the lightest lift from today’s app.</span></div>
+        <div class="mini"><strong>Watch-out</strong><span>Can feel sparse for parents who want every shortcut visible on home.</span></div>
+      </div>
+      <div class="note-block">
+        <h2>Palette</h2>
+        <div class="swatches">
+          <span class="swatch"><i style="--sw:#080912"></i>Ink</span>
+          <span class="swatch"><i style="--sw:#171a2b"></i>Glass</span>
+          <span class="swatch"><i style="--sw:#ff8d9a"></i>Rose</span>
+          <span class="swatch"><i style="--sw:#ffc16a"></i>Amber</span>
+          <span class="swatch"><i style="--sw:#8de5a4"></i>Mint</span>
+        </div>
+      </div>
+      <p class="tip">Try it: click the preview dots or a stop on the night rail to shift the room between sleep, quiet time, and morning.</p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const app = document.getElementById('hush-app');
+  const sheet = document.querySelector('.sheet');
+  const stages = {
+    sleep: { badge: 'RED · TIME TO SLEEP', title: 'Time to sleep', desc: 'Snuggle up and rest.', time: '7:42', period: 'PM', next: 'Wake up at 6:45 AM', until: '· in 10h 3m', accent: '#ff8d9a' },
+    quiet: { badge: 'YELLOW · QUIET TIME', title: 'Quiet time', desc: 'Play quietly in your room.', time: '6:12', period: 'AM', next: 'Get up at 6:45 AM', until: '· in 33m', accent: '#ffc16a' },
+    rise: { badge: 'GREEN · TIME TO GET UP', title: 'Time to get up!', desc: 'Good morning! You can come out now.', time: '6:45', period: 'AM', next: 'Bedtime at 7:30 PM', until: '· in 12h 45m', accent: '#8de5a4' }
+  };
+  function setStage(stage) {
+    const copy = stages[stage];
+    if (!copy) return;
+    app.dataset.stage = stage;
+    sheet.style.setProperty('--mock-accent', copy.accent);
+    document.getElementById('hush-badge').textContent = copy.badge;
+    document.getElementById('hush-title').textContent = copy.title;
+    document.getElementById('hush-desc').textContent = copy.desc;
+    document.getElementById('hush-time').textContent = copy.time;
+    document.getElementById('hush-period').textContent = copy.period;
+    document.getElementById('hush-next').textContent = copy.next;
+    document.getElementById('hush-until').textContent = copy.until;
+    document.querySelector('.hush-clock').setAttribute('aria-label', copy.time + ' ' + copy.period);
+    app.querySelectorAll('[data-hush-stage]').forEach(button => {
+      const on = button.dataset.hushStage === stage;
+      button.classList.toggle('on', on && button.classList.contains('hush-switch'));
+      button.classList.toggle('active', on && button.classList.contains('hush-leg'));
+      button.setAttribute('aria-pressed', String(on));
+    });
+  }
+  app.querySelectorAll('[data-hush-stage]').forEach(button => {
+    button.addEventListener('click', () => setStage(button.dataset.hushStage));
+  });
+})();
+</script>
+</body>
+</html>

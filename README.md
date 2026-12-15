@@ -18,8 +18,8 @@ Set bedtime and wake-up, then tap **Start bedtime clock** and leave it visible. 
 
 ## What’s inside
 
-- **Nursery Lantern.** A warm, dark twilight interface for bedtime check-ins without a bright app screen.
-- **A light that fits the room.** Breathing moon, sunrise, and sun visuals, **Gentle to Vivid** color intensity, and an app-only dimmer.
+- **Storybook home.** A warm paper-and-ink page for the night’s routine, with paper-cut moon, sunrise, and sun scenes for sleep, quiet time, and morning.
+- **Full-bleed bedside clock.** The illustrated scene fills the screen with the stage, time, and next change, plus **Gentle to Vivid** color intensity and an app-only dimmer.
 - **Your family’s routine.** Everyday times, a separate Friday and Saturday night schedule, and optional quiet time, digital clock, and countdown.
 - **Parent settings.** Hold for **1.5 seconds** in bedside mode to deter accidental toddler taps.
 - **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, choose another duration in settings, or override the lantern color until the next scheduled change.
