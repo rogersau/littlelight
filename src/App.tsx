@@ -13,6 +13,7 @@ import { clockState, countdownText, deadlineReached, nextPreview, startNap, star
 import { decodeSettings, SETTINGS_KEY } from './domain/settings-storage.ts';
 import { useDeviceClock, useScreenAwake } from './hooks/useDeviceClock.ts';
 import { NOISE_LABELS, useNoise } from './hooks/useNoise.ts';
+import { useServiceWorker } from './hooks/useServiceWorker';
 
 export default function App() {
   return <SafeAreaProvider initialMetrics={initialWindowMetrics}><LittleLight /></SafeAreaProvider>;
@@ -37,6 +38,7 @@ function LittleLight() {
   const options = settings ?? DEFAULT_SETTINGS;
   const wake = useScreenAwake(session, options.keepAwake, appState === 'active');
   const sound = useNoise(now, notify);
+  useServiceWorker(!session && !clockView && !draft && !sound.playback);
   const { width, height } = useWindowDimensions();
 
   useEffect(() => {

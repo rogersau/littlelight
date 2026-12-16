@@ -1,6 +1,6 @@
 # Little Light
 
-Little Light is a local-first toddler sleep clock for web, Android, and iOS that uses color to teach when to stay in bed and when it’s okay to get up, with offline use in the installed native app.
+Little Light is a local-first toddler sleep clock for web (installable PWA), Android, and iOS that uses color to teach when to stay in bed and when it’s okay to get up, and works offline once installed or visited.
 
 > **Try it / Download**
 >
@@ -24,7 +24,7 @@ Set bedtime and wake-up, then tap **Start night light** and leave it visible. Yo
 - **Parent settings.** Hold for **1.5 seconds** in bedside mode to deter accidental toddler taps.
 - **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, choose another duration in settings, or override the color until the next scheduled change.
 - **Sleep sounds.** Built-in **white, pink, and brown noise** loops with volume control and an auto-stop timer.
-- **Local-first and private.** No accounts or tracking. Settings stay on your device, and installed Android and iOS builds work offline.
+- **Local-first and private.** No accounts or tracking. Settings stay on your device, and both the installed web app (PWA) and native Android/iOS builds work offline — including sleep sounds.
 
 ## Bedside & Device Notes
 
