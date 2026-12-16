@@ -50,6 +50,43 @@ function hills(w: number, h: number, base: number, rise: number, peak: number) {
   return `M0 ${base} Q${w * peak} ${base - h * rise} ${w * peak * 2} ${base - h * rise * .35} T${w} ${base - h * rise * .5} L${w} ${h} L0 ${h} Z`;
 }
 
+/** Three dark cutout strokes so toddlers can read sleep -> peek -> awake with zero extra light. */
+function Face({ stage, cx, cy, r, color }: { stage: Stage; cx: number; cy: number; r: number; color: string }) {
+  const ink = shade(color, .72);
+  if (stage === 'sleep') {
+    const fx = cx - r * .36, fy = cy + r * .31;
+    const rad = 28 * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    const pt = (x: number, y: number) => `${fx + x * cos - y * sin} ${fy + x * sin + y * cos}`;
+    const arc = (x1: number, y1: number, mx: number, my: number, x2: number, y2: number) =>
+      `M${pt(x1, y1)} Q${pt(mx, my)} ${pt(x2, y2)}`;
+    return (
+      <G fill="none" stroke={ink} strokeWidth={r * .08} strokeLinecap="round">
+        <Path d={arc(-r * .27, -r * .03, -r * .18, r * .07, -r * .09, -r * .03)} />
+        <Path d={arc(r * .09, -r * .03, r * .18, r * .07, r * .27, -r * .03)} />
+        <Path d={arc(-r * .075, r * .14, 0, r * .215, r * .075, r * .14)} />
+      </G>
+    );
+  }
+  if (stage === 'quiet') {
+    const fy = cy - r * .54;
+    return (
+      <G fill="none" stroke={ink} strokeWidth={r * .072} strokeLinecap="round">
+        <Path d={`M${cx - r * .33} ${fy - r * .01} q${r * .095} ${-r * .10} ${r * .19} 0`} />
+        <Path d={`M${cx + r * .14} ${fy - r * .01} q${r * .095} ${-r * .10} ${r * .19} 0`} />
+        <Path d={`M${cx - r * .10} ${fy + r * .14} q${r * .10} ${r * .085} ${r * .20} 0`} />
+      </G>
+    );
+  }
+  return (
+    <G>
+      <Circle cx={cx - r * .30} cy={cy - r * .10} r={r * .085} fill={ink} />
+      <Circle cx={cx + r * .30} cy={cy - r * .10} r={r * .085} fill={ink} />
+      <Path d={`M${cx - r * .24} ${cy + r * .14} q${r * .24} ${r * .24} ${r * .48} 0`}
+        fill="none" stroke={ink} strokeWidth={r * .095} strokeLinecap="round" />
+    </G>
+  );
+}
+
 /** The scene drawn at a fixed size. Exported for the small parent preview. */
 export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, height: h }: {
   stage: Stage; palette: Palette; width: number; height: number;
@@ -70,6 +107,7 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
     glow = { cx, cy, r: r * 2.7, opacity: .34 };
     body = <>
       <Path d={crescent(cx, cy, r)} fill={color} />
+      <Face stage="sleep" cx={cx} cy={cy} r={r} color={color} />
       {STARS.map(([x, y, size]) => <Circle key={`${x}-${y}`} cx={w * x} cy={backBase * y * 1.2} r={Math.max(1.2, unit * .009 * size)} fill={color} fillOpacity={.55} />)}
     </>;
   } else if (stage === 'quiet') {
@@ -78,6 +116,7 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
     body = <>
       <Circle cx={cx} cy={cy} r={r} fill={color} />
       <Rays cx={cx} cy={cy} r={r} color={color} angles={[-155, -125, -90, -55, -25]} weight={.12} />
+      <Face stage="quiet" cx={cx} cy={cy} r={r} color={color} />
     </>;
   } else {
     const r = unit * .2, cx = w / 2, cy = h * (landscape ? .36 : .34);
@@ -85,6 +124,7 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
     body = <>
       <Circle cx={cx} cy={cy} r={r} fill={color} />
       <Rays cx={cx} cy={cy} r={r} color={color} angles={[0, 45, 90, 135, 180, 225, 270, 315]} weight={.16} />
+      <Face stage="rise" cx={cx} cy={cy} r={r} color={color} />
     </>;
   }
 
