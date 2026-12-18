@@ -46,14 +46,16 @@ export function Toggle({ label, description, value, onValueChange }: {
   );
 }
 
-export function Range({ label, value, onValueChange, min = 0, max = 100, step = 5, hint, endpoints }: {
+export function Range({ label, value, onValueChange, min = 0, max = 100, step = 5, hint, endpoints, formatValue, trackGradient, thumbColor }: {
   label: string; value: number; onValueChange: (value: number) => void; min?: number; max?: number; step?: number; hint?: string;
-  endpoints?: readonly [string, string];
+  endpoints?: readonly [string, string]; formatValue?: (value: number) => string; trackGradient?: string; thumbColor?: string;
 }) {
+  const formatted = formatValue ? formatValue(value) : `${value}%`;
   return (
     <View style={styles.range}>
-      <View style={styles.between}><Text style={styles.label}>{label}</Text><Text style={styles.rangeValue}>{value}%</Text></View>
-      <RangeInput label={label} hint={hint} value={value} min={min} max={max} step={step} onValueChange={onValueChange} />
+      <View style={styles.between}><Text style={styles.label}>{label}</Text><Text style={[styles.rangeValue, thumbColor ? { color: thumbColor } : undefined]}>{formatted}</Text></View>
+      <RangeInput label={label} hint={hint} value={value} valueText={formatted} min={min} max={max} step={step}
+        trackGradient={trackGradient} thumbColor={thumbColor} onValueChange={onValueChange} />
       {endpoints && <View style={styles.between}>{endpoints.map(endpoint => <Text key={endpoint} style={styles.help}>{endpoint}</Text>)}</View>}
     </View>
   );

@@ -46,11 +46,12 @@ export const Cue = memo(function Cue({ stage, palette, size = 38 }: { stage: Sta
   );
 });
 
-export type IconName = 'sun' | 'moon' | 'lock' | 'play' | 'sound' | 'close' | 'arrow' | 'check' | 'chevron' | 'sliders' | 'clock' | 'sparkles';
+export type IconName = 'sun' | 'moon' | 'lamp' | 'lock' | 'play' | 'sound' | 'close' | 'arrow' | 'check' | 'chevron' | 'sliders' | 'clock' | 'sparkles';
 
 const icons: Record<IconName, ReactNode> = {
   sun: <><Circle cx={12} cy={12} r={4} /><Path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>,
   moon: <Path d="M20.7 14.5A8.8 8.8 0 0 1 9.5 3.3a9 9 0 1 0 11.2 11.2Z" />,
+  lamp: <><Path d="M9 18h6m-5 3h4M8.5 14.5c-.9-.9-1.5-2.2-1.5-3.6a5 5 0 1 1 10 0c0 1.4-.6 2.7-1.5 3.6-.5.5-.8 1.1-.9 1.8H9.4c-.1-.7-.4-1.3-.9-1.8Z" /></>,
   lock: <><Rect x={5} y={10} width={14} height={11} rx={3} /><Path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
   play: <Path d="m9 5 11 7-11 7Z" />,
   sound: <Path d="M3 9h4l5-4v14l-5-4H3Zm13 0a4.5 4.5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" />,

@@ -14,6 +14,10 @@ export function startOverride(stage: Stage, schedule: ScheduleState): TemporaryC
   return { kind: 'override', stage, until: schedule.nextTransition.getTime() };
 }
 
+export function startSleepNow(schedule: ScheduleState): TemporaryColor {
+  return startOverride('sleep', schedule);
+}
+
 export function deadlineReached(deadline: number | null, now: Date): boolean {
   return deadline !== null && now.getTime() >= deadline;
 }

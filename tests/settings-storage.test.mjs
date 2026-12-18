@@ -19,8 +19,15 @@ test('malformed, invalid and incompatible saves safely fall back to the full def
 });
 
 test('valid version-one saves retain all settings and clear unknown fields', () => {
-  const { colorIntensity, ...legacy } = DEFAULT_SETTINGS;
+  const { colorIntensity, nightlightEnabled, nightlightBrightness, nightlightTemperature, ...legacy } = DEFAULT_SETTINGS;
   const { settings, warning } = decodeSettings(JSON.stringify({ ...legacy, showCountdown: true, extra: 'ignored' }));
-  assert.deepEqual(settings, { ...legacy, showCountdown: true, colorIntensity: 0 });
+  assert.deepEqual(settings, {
+    ...legacy,
+    showCountdown: true,
+    colorIntensity: 0,
+    nightlightEnabled,
+    nightlightBrightness,
+    nightlightTemperature,
+  });
   assert.equal(warning, null);
 });

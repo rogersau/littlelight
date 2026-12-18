@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { DEFAULT_COLOR_INTENSITY, getColorPalette, type Palette } from '../domain/colors.ts';
+import {
+  DEFAULT_COLOR_INTENSITY,
+  getColorPalette,
+  MAX_NIGHTLIGHT_TEMP,
+  MIN_NIGHTLIGHT_TEMP,
+  NIGHTLIGHT_TEMP_PRESETS,
+  nightlightColor,
+  nightlightTempLabel,
+  type Palette,
+} from '../domain/colors.ts';
 import { NOISES, SOUND_DURATIONS, type Routine, type Settings, type Stage } from '../domain/schedule.ts';
 import { NAP_MINUTES, STAGES, type NapMinutes } from '../domain/session.ts';
-import { Action, Choices, ColorDot, Dimmer, Range, Section, Toggle, styles as controls } from './Controls.tsx';
-import { Cue, Icon, type IconName } from './Illustrations.tsx';
+import { Action, Choices, ColorDot, Range, Section, Toggle, styles as controls } from './Controls.tsx';
+import { Horizon } from './Horizon.tsx';
+import { Icon, type IconName } from './Illustrations.tsx';
 import { CUES, STAGE_COPY, theme } from './theme.ts';
 import { formatClockTime } from './ClockPanel.tsx';
 import { TimeField } from './TimeField';
@@ -18,6 +28,7 @@ const FIELDS = [
 const TABS = ['Routine', 'Light', 'Sound', 'Nap & Now'] as const;
 type Tab = typeof TABS[number];
 const INTENSITIES = [0, DEFAULT_COLOR_INTENSITY, 100] as const;
+const TEMP_GRADIENT = 'linear-gradient(90deg, #ff8a36 0%, #ffae63 24%, #ffd099 48%, #fff0da 72%, #dbe8ff 100%)';
 const NOISE_CHOICES = { white: 'White', pink: 'Pink', brown: 'Brown' };
 const OVERRIDE_LABELS = { sleep: 'Red · Sleep', quiet: 'Yellow · Quiet', rise: 'Green · Get up' };
 
@@ -67,6 +78,7 @@ type Props = {
   leaveClock: () => void;
   endSession: () => void;
   temporary: { kind: 'nap' | 'override'; until: number } | null;
+  sleepNow?: () => void;
   startNap: (minutes: NapMinutes) => void;
   startOverride: (stage: Stage) => void;
   cancelTemporary: () => void;
@@ -77,12 +89,18 @@ type Props = {
 };
 
 export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, session, leaveClock, endSession,
-  temporary, startNap, startOverride, cancelTemporary, soundEnabled, soundStatus, toggleSound, notice }: Props) {
+  temporary, sleepNow, startNap, startOverride, cancelTemporary, soundEnabled, soundStatus, toggleSound, notice }: Props) {
   const [tab, setTab] = useState<Tab>('Routine');
   const [errors, setErrors] = useState<string[]>([]);
   const [nap, setNap] = useState<NapMinutes>(60);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const palette = useMemo(() => getColorPalette(draft.colorIntensity), [draft.colorIntensity]);
+  const nightlight = useMemo(() => ({
+    enabled: draft.nightlightEnabled,
+    brightness: draft.nightlightBrightness,
+    temperature: draft.nightlightTemperature,
+  }), [draft.nightlightEnabled, draft.nightlightBrightness, draft.nightlightTemperature]);
+  const nightlightSwatch = useMemo(() => nightlightColor(draft.nightlightTemperature), [draft.nightlightTemperature]);
 
   useEffect(() => {
     if (tab === 'Routine' && errors.length) scroll.current?.scrollTo({ y: 0, animated: false });
@@ -122,6 +140,7 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
             {session && <View style={styles.sessionBanner}>
               <Text style={styles.sessionText}>Clock is running</Text>
               <View style={styles.sessionActions}>
+                {sleepNow && <Action label="Sleep now" icon="moon" onPress={sleepNow} style={styles.sessionButton} />}
                 {clockView && <Action label="Back to home" onPress={leaveClock} style={styles.sessionButton} />}
                 <Action label="End night" variant="danger" onPress={endSession} style={styles.sessionButton} />
               </View>
@@ -163,22 +182,52 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                 <Card title="Nursery preview" icon="sparkles">
                   <View style={styles.previews}>
                     {STAGES.map(stage => <View key={stage} style={[styles.preview, {
-                      backgroundColor: palette[`--${stage}-bg`], borderColor: palette[`--${stage}-accent`] + '51',
+                      borderColor: palette[`--${stage}-accent`] + '51',
                     }]}>
-                      <Cue stage={stage} palette={palette} size={41} />
-                      <Dimmer brightness={draft.brightness} />
-                      <Text style={[styles.previewColor, { color: palette[`--${stage}-accent`] }]}>{CUES[stage].color}</Text>
-                      <Text style={styles.previewTitle}>{STAGE_COPY[stage].short}</Text>
+                      <Horizon stage={stage} palette={palette} brightness={draft.brightness} nightlight={nightlight} fade={0} />
+                      <View style={styles.previewFooter}>
+                        <Text style={[styles.previewColor, { color: palette[`--${stage}-accent`] }]}>{CUES[stage].color}</Text>
+                        <Text style={styles.previewTitle}>{STAGE_COPY[stage].short}</Text>
+                      </View>
                     </View>)}
                   </View>
                 </Card>
-                <Card title="Night light appearance" icon="sliders">
+                <Card title="Room nightlight" icon="lamp">
+                  <Toggle label="Nightlight glow" description="Adds a soft horizon glow behind the hills for dark rooms"
+                    value={draft.nightlightEnabled} onValueChange={value => update('nightlightEnabled', value)} />
+                  {draft.nightlightEnabled && <>
+                    <View style={styles.divider} />
+                    <Range label="Nightlight brightness" min={10} max={100} step={5} value={draft.nightlightBrightness}
+                      onValueChange={value => update('nightlightBrightness', value)} endpoints={['Whisper dim', 'Bright glow']} />
+                    <View style={styles.divider} />
+                    <Range label="Colour temperature" min={MIN_NIGHTLIGHT_TEMP} max={MAX_NIGHTLIGHT_TEMP} step={50}
+                      value={draft.nightlightTemperature} onValueChange={value => update('nightlightTemperature', value)}
+                      formatValue={value => `${nightlightTempLabel(value)} · ${value}K`}
+                      trackGradient={TEMP_GRADIENT} thumbColor={nightlightSwatch}
+                      endpoints={['1800K Candle', '5500K Moonlight']} />
+                    <View style={controls.chips} accessibilityRole="radiogroup" accessibilityLabel="Colour temperature presets">
+                      {NIGHTLIGHT_TEMP_PRESETS.map(preset => {
+                        const checked = draft.nightlightTemperature === preset.kelvin;
+                        return (
+                          <Pressable key={preset.kelvin} onPress={() => update('nightlightTemperature', preset.kelvin)}
+                            accessibilityRole="radio" accessibilityState={{ checked }} aria-checked={checked}
+                            style={({ pressed }) => [controls.chip, styles.tempChip, checked && controls.chipSelected, pressed && controls.pressed]}>
+                            <View style={[styles.tempDot, { backgroundColor: preset.hex }]} />
+                            <Text style={[controls.chipText, checked && controls.chipTextSelected]}>{preset.label}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={controls.help}>Adjusts the room glow separately from the Red, Yellow, and Green clock light.</Text>
+                  </>}
+                </Card>
+                <Card title="Clock light" icon="sliders">
                   <Range label="Color intensity" value={draft.colorIntensity} onValueChange={value => update('colorIntensity', value)}
                     hint="Gentle to vivid" endpoints={['Gentle', 'Vivid']} />
                   <Choices label="Color intensity presets" options={INTENSITIES} showLabel={false} value={draft.colorIntensity}
                     onChange={value => update('colorIntensity', value)} renderLabel={value => value === 0 ? 'Gentle' : value === 100 ? 'Vivid' : 'Balanced'} />
                   <View style={styles.divider} />
-                  <Range label="Brightness" min={10} value={draft.brightness} onValueChange={value => update('brightness', value)}
+                  <Range label="Clock brightness" min={10} value={draft.brightness} onValueChange={value => update('brightness', value)}
                     endpoints={['10%', '100%']} />
                   <Text style={controls.help}>Dims the clock without changing your device’s brightness.</Text>
                 </Card>
@@ -284,10 +333,13 @@ const styles = StyleSheet.create({
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
   helper: { color: theme.muted, fontSize: 12, lineHeight: 18, paddingHorizontal: 3 },
   previews: { flexDirection: 'row', gap: 6 },
-  preview: { flex: 1, minWidth: 0, borderRadius: 13, overflow: 'hidden', borderWidth: 1,
-    paddingVertical: 8, paddingHorizontal: 3, alignItems: 'center', gap: 2 },
-  previewColor: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: .65, textAlign: 'center' },
-  previewTitle: { color: theme.ink, fontSize: 11, textAlign: 'center' },
+  preview: { flex: 1, minWidth: 0, height: 118, borderRadius: 13, overflow: 'hidden', borderWidth: 1,
+    backgroundColor: '#000', justifyContent: 'flex-end' },
+  previewFooter: { paddingVertical: 6, paddingHorizontal: 4, alignItems: 'center', gap: 1, backgroundColor: 'rgba(0, 0, 0, 0.36)' },
+  previewColor: { fontSize: 10.5, fontWeight: '800', textTransform: 'uppercase', letterSpacing: .65, textAlign: 'center' },
+  previewTitle: { color: theme.ink, fontSize: 10.5, textAlign: 'center' },
+  tempChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tempDot: { width: 9, height: 9, borderRadius: 5 },
   divider: { borderTopWidth: 1, borderColor: theme.line, marginVertical: 3 },
   overrides: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   override: { flexGrow: 1, minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6,

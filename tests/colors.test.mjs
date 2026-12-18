@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getColorPalette, DEFAULT_COLOR_INTENSITY, LEGACY_COLOR_INTENSITY } from '../src/domain/colors.ts';
+import {
+  getColorPalette,
+  DEFAULT_COLOR_INTENSITY,
+  LEGACY_COLOR_INTENSITY,
+  DEFAULT_NIGHTLIGHT_BRIGHTNESS,
+  DEFAULT_NIGHTLIGHT_TEMP,
+  MIN_NIGHTLIGHT_TEMP,
+  MAX_NIGHTLIGHT_TEMP,
+  nightlightColor,
+  nightlightCoreColor,
+  nightlightTempLabel,
+} from '../src/domain/colors.ts';
 import { DEFAULT_SETTINGS, validateSettings, normalizeSettings, getScheduleState } from '../src/domain/schedule.ts';
 const clone = value => structuredClone(value);
 function saturation(hex) {
@@ -59,4 +70,52 @@ test('palette clamps only its own input and never changes brightness or text col
   assert.equal(Object.hasOwn(palette, '--clock-fg'), false);
   palette['--red'] = 'changed';
   assert.notEqual(getColorPalette(50)['--red'], 'changed');
+});
+
+test('nightlight defaults, validation, and legacy v1 migration work without breaking existing saves', () => {
+  assert.equal(DEFAULT_SETTINGS.nightlightEnabled, false);
+  assert.equal(DEFAULT_SETTINGS.nightlightBrightness, DEFAULT_NIGHTLIGHT_BRIGHTNESS);
+  assert.equal(DEFAULT_SETTINGS.nightlightTemperature, DEFAULT_NIGHTLIGHT_TEMP);
+  assert.equal(validateSettings(DEFAULT_SETTINGS).valid, true);
+
+  const legacy = clone(DEFAULT_SETTINGS);
+  delete legacy.nightlightEnabled;
+  delete legacy.nightlightBrightness;
+  delete legacy.nightlightTemperature;
+  assert.equal(validateSettings(legacy).valid, true);
+  assert.deepEqual(normalizeSettings(legacy), clone(DEFAULT_SETTINGS));
+
+  const custom = { ...clone(DEFAULT_SETTINGS), nightlightEnabled: true, nightlightBrightness: 85, nightlightTemperature: 3200 };
+  assert.equal(validateSettings(custom).valid, true);
+  assert.deepEqual(normalizeSettings(JSON.parse(JSON.stringify(custom))), custom);
+
+  for (const invalid of [
+    { nightlightEnabled: 'true' },
+    { nightlightEnabled: null },
+    { nightlightBrightness: 5 },
+    { nightlightBrightness: 105 },
+    { nightlightBrightness: NaN },
+    { nightlightTemperature: MIN_NIGHTLIGHT_TEMP - 50 },
+    { nightlightTemperature: MAX_NIGHTLIGHT_TEMP + 50 },
+    { nightlightTemperature: '2400' },
+  ]) {
+    const candidate = { ...clone(DEFAULT_SETTINGS), ...invalid };
+    assert.equal(validateSettings(candidate).valid, false, JSON.stringify(invalid));
+    assert.deepEqual(normalizeSettings(candidate), clone(DEFAULT_SETTINGS));
+  }
+});
+
+test('nightlight colour temperature maps smoothly from candlelight to moonlight and clamps safely', () => {
+  assert.equal(nightlightColor(1800), '#ff8a36');
+  assert.equal(nightlightColor(2400), '#ffae63');
+  assert.equal(nightlightColor(5500), '#dbe8ff');
+  assert.equal(nightlightColor(900), nightlightColor(MIN_NIGHTLIGHT_TEMP));
+  assert.equal(nightlightColor(9000), nightlightColor(MAX_NIGHTLIGHT_TEMP));
+  assert.equal(nightlightColor(NaN), nightlightColor(DEFAULT_NIGHTLIGHT_TEMP));
+  assert.match(nightlightCoreColor(2400), /^#[0-9a-f]{6}$/);
+  assert.equal(nightlightTempLabel(1800), 'Candlelight');
+  assert.equal(nightlightTempLabel(2400), 'Warm amber');
+  assert.equal(nightlightTempLabel(3000), 'Warm lamp');
+  assert.equal(nightlightTempLabel(4000), 'Soft white');
+  assert.equal(nightlightTempLabel(5500), 'Moonlight');
 });

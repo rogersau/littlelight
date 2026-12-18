@@ -1,9 +1,17 @@
-import { DEFAULT_COLOR_INTENSITY, LEGACY_COLOR_INTENSITY } from './colors.ts';
+import {
+  DEFAULT_COLOR_INTENSITY,
+  DEFAULT_NIGHTLIGHT_BRIGHTNESS,
+  DEFAULT_NIGHTLIGHT_TEMP,
+  LEGACY_COLOR_INTENSITY,
+  MAX_NIGHTLIGHT_TEMP,
+  MIN_NIGHTLIGHT_TEMP,
+} from './colors.ts';
 
 export type Stage = 'sleep' | 'quiet' | 'rise';
 export type Noise = 'white' | 'pink' | 'brown';
 export type SoundDuration = 0 | 15 | 30 | 60 | 120;
 export type Routine = { bedtime: string; quiet: string; rise: string };
+export type Nightlight = { enabled: boolean; brightness: number; temperature: number };
 
 export type Settings = {
   version: 1;
@@ -13,6 +21,9 @@ export type Settings = {
   yellowEnabled: boolean;
   brightness: number;
   colorIntensity: number;
+  nightlightEnabled: boolean;
+  nightlightBrightness: number;
+  nightlightTemperature: number;
   showClock: boolean;
   showCountdown: boolean;
   sound: Noise;
@@ -21,7 +32,12 @@ export type Settings = {
   keepAwake: boolean;
 };
 
-type SavedSettings = Omit<Settings, 'colorIntensity'> & { colorIntensity?: number };
+type SavedSettings = Omit<Settings, 'colorIntensity' | 'nightlightEnabled' | 'nightlightBrightness' | 'nightlightTemperature'> & {
+  colorIntensity?: number;
+  nightlightEnabled?: boolean;
+  nightlightBrightness?: number;
+  nightlightTemperature?: number;
+};
 type Routines = Pick<Settings, 'scheduleMode' | 'everyday' | 'weekend'>;
 type NightLabel = 'every day' | 'weeknight' | 'weekend';
 type Night = { bed: Date; quiet: Date | null; rise: Date; schedule: Routine; label: NightLabel };
@@ -47,6 +63,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   yellowEnabled: true,
   brightness: 60,
   colorIntensity: DEFAULT_COLOR_INTENSITY,
+  nightlightEnabled: false,
+  nightlightBrightness: DEFAULT_NIGHTLIGHT_BRIGHTNESS,
+  nightlightTemperature: DEFAULT_NIGHTLIGHT_TEMP,
   showClock: true,
   showCountdown: false,
   sound: 'pink',
@@ -142,10 +161,19 @@ export function validateSettings(value: unknown): { valid: boolean; errors: stri
   if (!inRange(value.brightness, 10, 100)) {
     errors.push('Brightness must be between 10 and 100.');
   }
-  // Version 1 saves created before this control have no colorIntensity field.
-  // Accept that legacy shape, preserving its gentle palette during migration.
+  // Version 1 saves created before these controls omit them.
+  // Accept that legacy shape while still rejecting explicit invalid values.
   if (Object.prototype.hasOwnProperty.call(value, 'colorIntensity') && !inRange(value.colorIntensity, 0, 100)) {
     errors.push('Color intensity must be between 0 and 100.');
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'nightlightEnabled') && typeof value.nightlightEnabled !== 'boolean') {
+    errors.push('nightlightEnabled must be true or false.');
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'nightlightBrightness') && !inRange(value.nightlightBrightness, 10, 100)) {
+    errors.push('Nightlight brightness must be between 10 and 100.');
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'nightlightTemperature') && !inRange(value.nightlightTemperature, MIN_NIGHTLIGHT_TEMP, MAX_NIGHTLIGHT_TEMP)) {
+    errors.push(`Nightlight temperature must be between ${MIN_NIGHTLIGHT_TEMP} and ${MAX_NIGHTLIGHT_TEMP}.`);
   }
   if (!inRange(value.volume, 0, 50)) {
     errors.push('Volume must be between 0 and 50.');
@@ -203,6 +231,9 @@ export function normalizeSettings(value: unknown): Settings {
     yellowEnabled: saved.yellowEnabled,
     brightness: saved.brightness,
     colorIntensity: saved.colorIntensity ?? LEGACY_COLOR_INTENSITY,
+    nightlightEnabled: saved.nightlightEnabled ?? false,
+    nightlightBrightness: saved.nightlightBrightness ?? DEFAULT_NIGHTLIGHT_BRIGHTNESS,
+    nightlightTemperature: saved.nightlightTemperature ?? DEFAULT_NIGHTLIGHT_TEMP,
     showClock: saved.showClock,
     showCountdown: saved.showCountdown,
     sound: saved.sound,

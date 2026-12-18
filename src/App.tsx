@@ -7,9 +7,9 @@ import { ClockPanel, formatClockTime } from './components/ClockPanel.tsx';
 import { Home } from './components/Home.tsx';
 import { SettingsSheet } from './components/SettingsSheet.tsx';
 import { STAGE_COPY, theme } from './components/theme.ts';
-import { getColorPalette } from './domain/colors.ts';
+import { getColorPalette, nightlightTempLabel } from './domain/colors.ts';
 import { DEFAULT_SETTINGS, getScheduleState, normalizeSettings, validateSettings, type Settings, type Stage } from './domain/schedule.ts';
-import { clockState, countdownText, deadlineReached, nextPreview, startNap, startOverride, type NapMinutes, type TemporaryColor } from './domain/session.ts';
+import { clockState, countdownText, deadlineReached, nextPreview, startNap, startOverride, startSleepNow, type NapMinutes, type TemporaryColor } from './domain/session.ts';
 import { decodeSettings, SETTINGS_KEY } from './domain/settings-storage.ts';
 import { useDeviceClock, useScreenAwake } from './hooks/useDeviceClock.ts';
 import { NOISE_LABELS, useNoise } from './hooks/useNoise';
@@ -69,6 +69,11 @@ function LittleLight() {
 
   const intensity = draft?.colorIntensity ?? options.colorIntensity;
   const palette = useMemo(() => getColorPalette(intensity), [intensity]);
+  const nightlight = useMemo(() => ({
+    enabled: options.nightlightEnabled,
+    brightness: options.nightlightBrightness,
+    temperature: options.nightlightTemperature,
+  }), [options.nightlightEnabled, options.nightlightBrightness, options.nightlightTemperature]);
   const schedule = useMemo(() => getScheduleState(options, now), [options, now]);
   const current = clockState(schedule, temporary, preview, now);
 
@@ -92,6 +97,19 @@ function LittleLight() {
       () => notify('Applied for this visit, but the device could not save your settings.'),
     );
     return [];
+  }
+
+  function toggleNightlight() {
+    if (!settings) return;
+    const next = normalizeSettings({ ...settings, nightlightEnabled: !settings.nightlightEnabled });
+    setSettings(next);
+    const label = next.nightlightEnabled
+      ? `Nightlight on · ${nightlightTempLabel(next.nightlightTemperature)} ${next.nightlightBrightness}%.`
+      : 'Nightlight off.';
+    void AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(next)).then(
+      () => notify(label),
+      () => notify('Applied for this visit, but the device could not save your settings.'),
+    );
   }
 
   function startClock() {
@@ -121,6 +139,22 @@ function LittleLight() {
     beginTemporary(startNap(minutes, new Date()), `A ${minutes}-minute nap has started. Your saved routine resumes afterward.`);
   }
 
+  function putToSleepNow() {
+    const liveSchedule = getScheduleState(options, new Date());
+    if (liveSchedule.stage === 'sleep') {
+      setTemporary(null);
+      setDraft(null);
+      startClock();
+      notify('Back to sleep.');
+      return;
+    }
+    const untilText = formatClockTime(liveSchedule.nextTransition);
+    const message = liveSchedule.nextStage === 'sleep'
+      ? `Asleep now. Your bedtime routine takes over at ${untilText}.`
+      : `Asleep now until ${untilText}.`;
+    beginTemporary(startSleepNow(liveSchedule), message);
+  }
+
   if (!settings) return (
     <SafeAreaView style={styles.loading}>
       <StatusBar style="light" />
@@ -135,8 +169,22 @@ function LittleLight() {
   const resumeSound = sound.playback && !sound.playing && !sound.loading ? sound.resume : undefined;
   const toggleSound = () => sound.toggle(settings);
   const horizontal = clockView && width > height && width >= 560;
-  const caption = current.temporary?.kind === 'nap' ? 'A little nap in progress' : current.temporary ? 'A temporary little light' : 'On schedule';
-  const nextLabel = current.temporary ? current.temporary.kind === 'nap' ? 'Nap ends' : 'Your routine returns' : STAGE_COPY[schedule.nextStage].next;
+  const activeStage = current.temporary?.stage ?? schedule.stage;
+  const isSleeping = activeStage === 'sleep';
+  const caption = current.temporary?.kind === 'nap'
+    ? 'A little nap in progress'
+    : current.temporary?.stage === 'sleep'
+      ? 'Asleep for now'
+      : current.temporary
+        ? 'A temporary little light'
+        : 'On schedule';
+  const nextLabel = current.temporary
+    ? current.temporary.kind === 'nap'
+      ? 'Nap ends'
+      : current.temporary.stage === 'sleep' && schedule.nextStage === 'sleep'
+        ? 'Bedtime schedule takes over'
+        : 'Your routine returns'
+    : STAGE_COPY[schedule.nextStage].next;
   const next = preview ? 'Color preview · Saved routine unchanged'
     : `${current.temporary ? '' : 'Next: '}${nextLabel} at ${formatClockTime(current.nextAt)}`;
   const countdown = settings.showCountdown && !preview
@@ -152,14 +200,17 @@ function LittleLight() {
     <SafeAreaView style={styles.screen} edges={clockView ? [] : undefined}>
       <StatusBar style="light" hidden={clockView && !draft} />
       {clockView ? (
-        <ClockPanel stage={current.stage} now={now} palette={palette} brightness={settings.brightness}
+        <ClockPanel stage={current.stage} now={now} palette={palette} brightness={settings.brightness} nightlight={nightlight}
           horizontal={horizontal} showClock={settings.showClock} next={next} countdown={countdown} caption={caption}
           session={{ openSettings, promptHold, wake, sound: soundStatus + soundTimer, resumeSound, notice: draft ? null : notice }} />
       ) : (
         <Home width={width} now={now} stage={current.stage} palette={palette} brightness={settings.brightness}
+          nightlight={{ ...nightlight, toggle: toggleNightlight }}
           schedule={schedule} quiet={settings.yellowEnabled} session={session} wake={wake}
           sound={{ enabled: !!sound.playback, status: soundStatus + soundTimer, toggle: toggleSound, resume: resumeSound }}
-          start={startClock} startNap={startTimedNap} settings={openSettings} showClock={settings.showClock}
+          start={startClock} sleepNow={isSleeping ? undefined : putToSleepNow}
+          cancelTemporary={current.temporary ? () => { setTemporary(null); notify('Back to your saved routine.'); } : undefined}
+          startNap={startTimedNap} settings={openSettings} showClock={settings.showClock}
           caption={caption} next={next} countdown={countdown}
           previewSelected={previewControls.selected} previewSelect={previewControls.select}
           previewNext={previewControls.next} previewDismiss={previewControls.dismiss} />
@@ -171,6 +222,7 @@ function LittleLight() {
         onClose={() => setDraft(null)} onSave={save} clockView={clockView} session={session}
         leaveClock={() => { setClockView(false); setDraft(null); }} endSession={endSession}
         temporary={current.temporary}
+        sleepNow={isSleeping ? undefined : putToSleepNow}
         startNap={startTimedNap}
         startOverride={stage => beginTemporary(startOverride(stage, getScheduleState(settings, new Date())), 'Temporary color set until the next scheduled change.')}
         cancelTemporary={() => { setTemporary(null); notify('Back to your saved routine.'); }}

@@ -1,10 +1,9 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import type { Palette } from '../domain/colors.ts';
-import type { ScheduleState, Stage } from '../domain/schedule.ts';
+import { nightlightColor, nightlightTempLabel, type Palette } from '../domain/colors.ts';
+import type { Nightlight, ScheduleState, Stage } from '../domain/schedule.ts';
 import type { NapMinutes } from '../domain/session.ts';
 import { formatClockTime } from './ClockPanel.tsx';
-import { Dimmer } from './Controls.tsx';
 import { groundColor, Horizon, shade, signalColor } from './Horizon.tsx';
 import { Icon } from './Illustrations.tsx';
 import { CUES, STAGE_COPY, theme, ui } from './theme.ts';
@@ -26,12 +25,15 @@ type HomeProps = {
   stage: Stage;
   palette: Palette;
   brightness: number;
+  nightlight: Nightlight & { toggle: () => void };
   schedule: ScheduleState;
   quiet: boolean;
   session: boolean;
   wake: string;
   sound: { enabled: boolean; status: string; toggle: () => void; resume?: () => void };
   start: () => void;
+  sleepNow?: () => void;
+  cancelTemporary?: () => void;
   startNap: (minutes: NapMinutes) => void;
   settings: () => void;
   showClock: boolean;
@@ -110,7 +112,7 @@ function NightStrip({ schedule, quiet, palette, now }: { schedule: ScheduleState
   );
 }
 
-export function Home({ width, now, stage, palette, brightness, schedule, quiet, session, wake, sound, start, startNap, settings,
+export function Home({ width, now, stage, palette, brightness, nightlight, schedule, quiet, session, wake, sound, start, sleepNow, cancelTemporary, startNap, settings,
   showClock, caption, next, countdown, previewSelected, previewSelect, previewNext, previewDismiss }: HomeProps) {
   const wide = width >= 860;
   const narrow = width < 480;
@@ -119,6 +121,7 @@ export function Home({ width, now, stage, palette, brightness, schedule, quiet, 
   const titleSize = narrow ? 30 : wide ? 40 : 36;
   const copy = STAGE_COPY[stage];
   const color = signalColor(palette, stage);
+  const sleepColor = signalColor(palette, 'sleep');
   const previewActive = previewSelected !== null;
   const visibleRoutes = ROUTES.filter(row => row.stage !== 'quiet' || quiet);
   const tagLabel = schedule.nightLabel === 'weekend' ? 'Weekend' : schedule.nightLabel === 'weeknight' ? 'Weeknight' : 'Every day';
@@ -127,8 +130,7 @@ export function Home({ width, now, stage, palette, brightness, schedule, quiet, 
   const scene = (
     <View style={styles.scene}>
       <View style={[styles.art, { height: sceneHeight }]}>
-        <Horizon stage={stage} palette={palette} fade={700} />
-        <Dimmer brightness={brightness} />
+        <Horizon stage={stage} palette={palette} brightness={brightness} nightlight={nightlight} fade={700} />
       </View>
 
       <View style={[styles.sceneTop, { padding: narrow ? 12 : 16 }]}>
@@ -214,6 +216,19 @@ export function Home({ width, now, stage, palette, brightness, schedule, quiet, 
         <Icon name="play" color={ui.buttonInk} size={12} />
         <Text style={styles.startText}>{session ? 'Return to bedside screen' : 'Start night light'}</Text>
       </Pressable>
+      {sleepNow && (
+        <Pressable onPress={sleepNow} accessibilityRole="button" accessibilityLabel="Put to sleep right now"
+          style={({ pressed }) => [styles.sleepNowButton, { borderColor: sleepColor + '55' }, pressed && styles.pressed]}>
+          <Icon name="moon" color={sleepColor} size={15} />
+          <Text style={[styles.sleepNowText, { color: sleepColor }]}>Put to sleep now</Text>
+        </Pressable>
+      )}
+      {cancelTemporary && (
+        <Pressable onPress={cancelTemporary} accessibilityRole="button" accessibilityLabel="Return to saved routine"
+          style={({ pressed }) => [styles.cancelTempButton, pressed && styles.pressedGlass]}>
+          <Text style={styles.cancelTempText}>Return to saved routine</Text>
+        </Pressable>
+      )}
       <View style={styles.naps}>
         <Text style={styles.napLabel}>Or a nap</Text>
         {QUICK_NAPS.map(minutes => (
@@ -235,6 +250,13 @@ export function Home({ width, now, stage, palette, brightness, schedule, quiet, 
             <Text style={styles.wordmark}>little light</Text>
           </View>
           <View style={styles.tools}>
+            <Pressable onPress={nightlight.toggle} hitSlop={4} accessibilityRole="button"
+              accessibilityLabel={nightlight.enabled ? 'Turn nightlight off' : 'Turn nightlight on'}
+              accessibilityHint={nightlight.enabled ? `${nightlightTempLabel(nightlight.temperature)}, ${nightlight.brightness}%` : 'Nightlight off'}
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressedGlass]}>
+              <Icon name="lamp" color={nightlight.enabled ? nightlightColor(nightlight.temperature) : ui.muted} size={16} />
+              {nightlight.enabled && <View style={[styles.soundDot, { backgroundColor: nightlightColor(nightlight.temperature) }]} />}
+            </Pressable>
             <Pressable onPress={sound.toggle} hitSlop={4} accessibilityRole="button"
               accessibilityLabel={sound.enabled ? 'Turn sleep sounds off' : 'Turn sleep sounds on'} accessibilityHint={sound.status}
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressedGlass]}>
@@ -261,7 +283,11 @@ export function Home({ width, now, stage, palette, brightness, schedule, quiet, 
               <Text style={styles.resumeText}>Resume sound</Text>
             </Pressable>
           )}
-          <Text style={styles.underText}>{session ? wake : 'Leave the phone on the bedside table. The screen stays dim and mostly black.'}</Text>
+          <Text style={styles.underText}>
+            {session ? wake : nightlight.enabled
+              ? 'Leave the phone on the bedside table. Nightlight adds a soft horizon glow behind the light.'
+              : 'Leave the phone on the bedside table. The screen stays dim and mostly black.'}
+          </Text>
         </View>
       </View>
     </ScrollView>
@@ -338,6 +364,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center', columnGap: 9, paddingHorizontal: 14 },
   startPressed: { opacity: 0.85 },
   startText: { fontFamily: sans, fontSize: 15, fontWeight: '800', color: ui.buttonInk },
+  sleepNowButton: { marginTop: 8, minHeight: 46, borderRadius: 15, borderWidth: 1, backgroundColor: CUES.sleep.chip,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', columnGap: 8, paddingHorizontal: 14 },
+  sleepNowText: { fontFamily: sans, fontSize: 14, fontWeight: '800' },
+  cancelTempButton: { marginTop: 8, minHeight: 40, borderRadius: 13, borderWidth: 1, borderColor: ui.cardBorder,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  cancelTempText: { fontFamily: sans, fontSize: 13, fontWeight: '700', color: ui.muted },
   naps: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 6, rowGap: 6 },
   napLabel: { fontFamily: sans, fontSize: 12, color: ui.faint, marginRight: 2 },
   napChip: { minHeight: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: ui.cardBorder, alignItems: 'center', justifyContent: 'center' },

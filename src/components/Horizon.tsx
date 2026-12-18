@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import type { Palette } from '../domain/colors.ts';
-import type { Stage } from '../domain/schedule.ts';
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { nightlightColor, nightlightCoreColor, type Palette } from '../domain/colors.ts';
+import type { Nightlight, Stage } from '../domain/schedule.ts';
 import { useSvgId } from './Illustrations.tsx';
 
 const SIGNAL = { sleep: '--red', quiet: '--yellow', rise: '--green' } as const satisfies Record<Stage, keyof Palette>;
@@ -88,22 +88,32 @@ function Face({ stage, cx, cy, r, color }: { stage: Stage; cx: number; cy: numbe
 }
 
 /** The scene drawn at a fixed size. Exported for the small parent preview. */
-export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, height: h }: {
-  stage: Stage; palette: Palette; width: number; height: number;
+export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, height: h, brightness = 100, nightlight }: {
+  stage: Stage; palette: Palette; width: number; height: number; brightness?: number; nightlight?: Nightlight;
 }) {
   const sky = useSvgId('horizon-sky');
   const halo = useSvgId('horizon-glow');
-  const color = signalColor(palette, stage);
+  const mist = useSvgId('horizon-mist');
+  const lowwash = useSvgId('horizon-lowwash');
+  const pocket = useSvgId('horizon-pocket');
+  const dim = ((100 - brightness) / 100) * .65;
+  const rawColor = signalColor(palette, stage);
+  const color = shade(rawColor, dim);
   const tint = SHADE[stage];
   const landscape = w > h * 1.15;
   const unit = Math.min(w, h * .62);
   const backBase = h * (landscape ? .74 : .71);
   const frontBase = h * (landscape ? .87 : .81);
+  const mistLevel = nightlight?.enabled ? Math.pow(Math.min(100, Math.max(10, nightlight.brightness)) / 100, .85) : 0;
+  const nlHex = nightlight?.enabled ? nightlightColor(nightlight.temperature) : '#000';
+  const nlCore = nightlight?.enabled ? nightlightCoreColor(nightlight.temperature) : '#000';
 
   let body = null;
+  let bodyRadius = 0;
   let glow = { cx: w / 2, cy: h / 2, r: 0, opacity: .4 };
   if (stage === 'sleep') {
     const r = unit * .19, cx = w * (landscape ? .64 : .62), cy = h * (landscape ? .34 : .3);
+    bodyRadius = r;
     glow = { cx, cy, r: r * 2.7, opacity: .34 };
     body = <>
       <Path d={crescent(cx, cy, r)} fill={color} />
@@ -112,6 +122,7 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
     </>;
   } else if (stage === 'quiet') {
     const r = unit * .27, cx = w / 2, cy = backBase + r * .05;
+    bodyRadius = r;
     glow = { cx, cy, r: r * 2.8, opacity: .42 };
     body = <>
       <Circle cx={cx} cy={cy} r={r} fill={color} />
@@ -120,6 +131,7 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
     </>;
   } else {
     const r = unit * .2, cx = w / 2, cy = h * (landscape ? .36 : .34);
+    bodyRadius = r;
     glow = { cx, cy, r: r * 3.1, opacity: .4 };
     body = <>
       <Circle cx={cx} cy={cy} r={r} fill={color} />
@@ -141,12 +153,35 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
           <Stop offset=".45" stopColor={color} stopOpacity={glow.opacity * .35} />
           <Stop offset="1" stopColor={color} stopOpacity={0} />
         </RadialGradient>
+        {mistLevel > 0 && <>
+          <LinearGradient id={lowwash} x1="0" y1="1" x2="0" y2=".22">
+            <Stop offset="0" stopColor={nlHex} stopOpacity={.55 * mistLevel} />
+            <Stop offset=".55" stopColor={nlHex} stopOpacity={.22 * mistLevel} />
+            <Stop offset="1" stopColor={nlHex} stopOpacity={0} />
+          </LinearGradient>
+          <RadialGradient id={mist} cx="50%" cy="68%" r="72%">
+            <Stop offset="0" stopColor={nlCore} stopOpacity={.98 * mistLevel} />
+            <Stop offset=".36" stopColor={nlHex} stopOpacity={.74 * mistLevel} />
+            <Stop offset=".68" stopColor={nlHex} stopOpacity={.32 * mistLevel} />
+            <Stop offset="1" stopColor={nlHex} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id={pocket} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#050406" stopOpacity={(stage === 'quiet' ? .38 : .18) * mistLevel} />
+            <Stop offset=".68" stopColor="#050406" stopOpacity={stage === 'quiet' ? .14 * mistLevel : 0} />
+            <Stop offset="1" stopColor="#050406" stopOpacity={0} />
+          </RadialGradient>
+        </>}
       </Defs>
       <Rect width={w} height={h} fill={`url(#${sky})`} />
+      {mistLevel > 0 && <>
+        <Rect width={w} height={h} fill={`url(#${lowwash})`} />
+        <Ellipse cx={w / 2} cy={backBase - h * .02} rx={w * .96} ry={h * (landscape ? .56 : .5)} fill={`url(#${mist})`} />
+        <Circle cx={glow.cx} cy={glow.cy} r={bodyRadius * 2.1} fill={`url(#${pocket})`} />
+      </>}
       <Circle cx={glow.cx} cy={glow.cy} r={glow.r} fill={`url(#${halo})`} />
       <G>{body}</G>
-      <Path d={hills(w, h, backBase, .075, .25)} fill={shade(color, tint.back)} />
-      <Path d={hills(w, h, frontBase, .08, .3)} fill={shade(color, tint.front)} />
+      <Path d={hills(w, h, backBase, .075, .25)} fill={shade(shade(rawColor, tint.back), dim)} />
+      <Path d={hills(w, h, frontBase, .08, .3)} fill={shade(groundColor(palette, stage), dim)} />
     </Svg>
   );
 });
@@ -155,7 +190,9 @@ export const HorizonArt = memo(function HorizonArt({ stage, palette, width: w, h
  * Full-bleed horizon that fills its parent. Stage changes cross-fade slowly so
  * a sleeping child isn't woken by a sudden jump in light.
  */
-export function Horizon({ stage, palette, fade = 1600 }: { stage: Stage; palette: Palette; fade?: number }) {
+export function Horizon({ stage, palette, brightness = 100, nightlight, fade = 1600 }: {
+  stage: Stage; palette: Palette; brightness?: number; nightlight?: Nightlight; fade?: number;
+}) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [previous, setPrevious] = useState<Stage | null>(null);
   const shown = useRef(stage);
@@ -163,6 +200,12 @@ export function Horizon({ stage, palette, fade = 1600 }: { stage: Stage; palette
 
   useEffect(() => {
     if (shown.current === stage) return;
+    if (fade <= 0) {
+      shown.current = stage;
+      setPrevious(null);
+      opacity.setValue(1);
+      return;
+    }
     setPrevious(shown.current);
     shown.current = stage;
     opacity.setValue(0);
@@ -177,8 +220,8 @@ export function Horizon({ stage, palette, fade = 1600 }: { stage: Stage; palette
 
   return (
     <View style={StyleSheet.absoluteFill} onLayout={layout} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
-      {size && previous && <View style={StyleSheet.absoluteFill}><HorizonArt stage={previous} palette={palette} {...size} /></View>}
-      {size && <Animated.View style={[StyleSheet.absoluteFill, { opacity }]}><HorizonArt stage={stage} palette={palette} {...size} /></Animated.View>}
+      {size && previous && <View style={StyleSheet.absoluteFill}><HorizonArt stage={previous} palette={palette} brightness={brightness} nightlight={nightlight} {...size} /></View>}
+      {size && <Animated.View style={[StyleSheet.absoluteFill, { opacity }]}><HorizonArt stage={stage} palette={palette} brightness={brightness} nightlight={nightlight} {...size} /></Animated.View>}
     </View>
   );
 }

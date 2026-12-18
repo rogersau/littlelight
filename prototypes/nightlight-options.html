@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Little Light · Nightlight Glow Options</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif);
+    color: var(--foreground, #f2e9de);
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border-radius: var(--radius, 14px);
+    background: var(--card, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  }
+  .controls-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .controls-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch-pill {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .controls-hint {
+    font-size: 12px;
+    color: var(--muted-foreground, #a39789);
+  }
+  .toggle-btn {
+    appearance: none;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+    background: var(--secondary, rgba(255, 255, 255, 0.08));
+    color: var(--foreground, #f2e9de);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 120ms ease, border-color 120ms ease;
+  }
+  .toggle-btn[aria-pressed="true"] {
+    background: var(--accent-surface, rgba(233, 178, 107, 0.18));
+    border-color: var(--primary, #e9b26b);
+    color: var(--primary, #e9b26b);
+  }
+  .toggle-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .sliders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 560px) {
+    .sliders { grid-template-columns: 1fr; }
+  }
+  .control-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .control-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .control-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--foreground, #f2e9de);
+  }
+  .control-val {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary, #e9b26b);
+  }
+  input[type="range"] {
+    width: 100%;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--primary, #e9b26b);
+  }
+  .temp-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 22px;
+  }
+  .temp-track input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff8a36 0%, #ffa95c 24%, #ffc98a 48%, #ffe7c9 72%, #dbe8ff 100%);
+    outline: none;
+  }
+  .temp-track input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #1a1514;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+  .temp-track input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #1a1514;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+  .range-ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted-foreground, #a39789);
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .preset {
+    appearance: none;
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    background: var(--secondary, rgba(255, 255, 255, 0.05));
+    color: var(--muted-foreground, #a39789);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+  }
+  .preset.active {
+    border-color: var(--primary, #e9b26b);
+    color: var(--foreground, #f2e9de);
+    background: var(--accent-surface, rgba(233, 178, 107, 0.16));
+  }
+  .preset-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  #options {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .option {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .option-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .option-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--secondary, rgba(255, 255, 255, 0.08));
+    color: var(--muted-foreground, #a39789);
+  }
+  .badge.pick {
+    background: var(--accent-surface, rgba(233, 178, 107, 0.16));
+    color: var(--primary, #e9b26b);
+  }
+  .option-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted-foreground, #a39789);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 500px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .phone {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    aspect-ratio: 9 / 12.6;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  }
+  .phone svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .chrome-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 244, 230, 0.55);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    font-variant-numeric: tabular-nums;
+  }
+  .chrome-bottom {
+    position: absolute;
+    bottom: 9px;
+    left: 10px;
+    right: 10px;
+    text-align: center;
+    pointer-events: none;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 244, 230, 0.55);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  }
+  .is-off .sliders,
+  .is-off .presets {
+    opacity: 0.45;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="controlBox" class="controls">
+    <div class="controls-top">
+      <div>
+        <div class="controls-title">
+          <span id="tempSwatch" class="swatch-pill"></span>
+          <span>Nightlight preview</span>
+        </div>
+        <div class="controls-hint">Adjust brightness &amp; colour temperature to check how Red / Yellow / Green stay clear</div>
+      </div>
+      <button id="toggleBtn" class="toggle-btn" type="button" aria-pressed="true">
+        <span class="toggle-dot"></span>
+        <span id="toggleText">Nightlight On</span>
+      </button>
+    </div>
+
+    <div class="sliders">
+      <div class="control-block">
+        <div class="control-row">
+          <span class="control-label">Nightlight brightness</span>
+          <span id="brightVal" class="control-val">70%</span>
+        </div>
+        <input id="brightSlider" type="range" min="10" max="100" step="5" value="70" aria-label="Nightlight brightness" />
+        <div class="range-ends"><span>Whisper dim</span><span>Bright glow</span></div>
+      </div>
+
+      <div class="control-block">
+        <div class="control-row">
+          <span class="control-label">Colour temperature</span>
+          <span id="tempVal" class="control-val">Warm amber · 2400K</span>
+        </div>
+        <div class="temp-track">
+          <input id="tempSlider" type="range" min="1800" max="5500" step="50" value="2400" aria-label="Colour temperature in Kelvin" />
+        </div>
+        <div class="range-ends"><span>1800K Candle</span><span>5500K Moonlight</span></div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets" role="group" aria-label="Colour temperature presets"></div>
+  </div>
+
+  <div id="options"></div>
+</div>
+
+<script>
+const INTENSITY = 70;
+const COLORS = {
+  red: ['#c98473', '#ef3541'],
+  yellow: ['#d9b76c', '#eed329'],
+  green: ['#97ad83', '#28c658'],
+};
+const SHADE = {
+  sleep: { sky: 0.8, back: 0.87, front: 0.95 },
+  quiet: { sky: 0.74, back: 0.84, front: 0.94 },
+  rise: { sky: 0.76, back: 0.66, front: 0.83 },
+};
+const STARS = [
+  [0.18, 0.14, 1], [0.35, 0.32, 0.8], [0.85, 0.12, 0.9],
+  [0.14, 0.46, 0.7], [0.9, 0.5, 0.9], [0.5, 0.09, 0.7], [0.06, 0.66, 0.6],
+];
+
+const TEMP_STOPS = [
+  { k: 1800, hex: '#ff8a36', name: 'Candlelight' },
+  { k: 2400, hex: '#ffae63', name: 'Warm amber' },
+  { k: 3000, hex: '#ffd099', name: 'Warm lamp' },
+  { k: 4000, hex: '#fff0da', name: 'Soft white' },
+  { k: 5500, hex: '#dbe8ff', name: 'Moonlight' },
+];
+
+function interp(a, b, t) {
+  const ch = [1, 3, 5].map(o => {
+    const s = parseInt(a.slice(o, o + 2), 16);
+    const e = parseInt(b.slice(o, o + 2), 16);
+    return Math.round(s + (e - s) * t).toString(16).padStart(2, '0');
+  });
+  return '#' + ch.join('');
+}
+function shade(hex, amount) {
+  const ch = [1, 3, 5].map(o => Math.round(parseInt(hex.slice(o, o + 2), 16) * (1 - amount)));
+  return '#' + ch.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function kelvinToHex(k) {
+  if (k <= TEMP_STOPS[0].k) return TEMP_STOPS[0].hex;
+  for (let i = 1; i < TEMP_STOPS.length; i++) {
+    if (k <= TEMP_STOPS[i].k) {
+      const a = TEMP_STOPS[i - 1], b = TEMP_STOPS[i];
+      return interp(a.hex, b.hex, (k - a.k) / (b.k - a.k));
+    }
+  }
+  return TEMP_STOPS[TEMP_STOPS.length - 1].hex;
+}
+function kelvinLabel(k) {
+  if (k < 2100) return 'Candlelight';
+  if (k < 2700) return 'Warm amber';
+  if (k < 3400) return 'Warm lamp';
+  if (k < 4600) return 'Soft white';
+  return 'Moonlight';
+}
+
+const PALETTE = {
+  sleep: interp(COLORS.red[0], COLORS.red[1], INTENSITY / 100),
+  quiet: interp(COLORS.yellow[0], COLORS.yellow[1], INTENSITY / 100),
+  rise: interp(COLORS.green[0], COLORS.green[1], INTENSITY / 100),
+};
+
+function crescent(cx, cy, r) {
+  const dx = r * 0.48, dy = -r * 0.32, inner = r * 0.82;
+  const d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const a = (r * r - inner * inner + d * d) / (2 * d), h = Math.sqrt(r * r - a * a);
+  const px = cx + a * ux, py = cy + a * uy;
+  const p1 = [px - h * uy, py + h * ux], p2 = [px + h * uy, py - h * ux];
+  return `M${p1[0].toFixed(2)} ${p1[1].toFixed(2)} A${r} ${r} 0 1 1 ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} A${inner} ${inner} 0 ${a > d ? 1 : 0} 0 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} Z`;
+}
+function rays(cx, cy, r, color, angles, weight) {
+  return angles.map(ang => {
+    const rad = ang * Math.PI / 180, x = Math.cos(rad), y = Math.sin(rad);
+    return `<line x1="${(cx + x * r * 1.35).toFixed(1)}" y1="${(cy + y * r * 1.35).toFixed(1)}" x2="${(cx + x * r * 1.72).toFixed(1)}" y2="${(cy + y * r * 1.72).toFixed(1)}" stroke="${color}" stroke-width="${(r * weight).toFixed(2)}" stroke-linecap="round" />`;
+  }).join('');
+}
+function hills(w, h, base, rise, peak) {
+  return `M0 ${base.toFixed(1)} Q${(w * peak).toFixed(1)} ${(base - h * rise).toFixed(1)} ${(w * peak * 2).toFixed(1)} ${(base - h * rise * 0.35).toFixed(1)} T${w} ${(base - h * rise * 0.5).toFixed(1)} L${w} ${h} L0 ${h} Z`;
+}
+
+function whisperFace(stage, cx, cy, r, color) {
+  const ink = shade(color, 0.72);
+  if (stage === 'sleep') {
+    const fx = cx - r * 0.36, fy = cy + r * 0.31;
+    const rad = 28 * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    const pt = (x, y) => `${(fx + x * cos - y * sin).toFixed(1)} ${(fy + x * sin + y * cos).toFixed(1)}`;
+    const arc = (x1, y1, mx, my, x2, y2) => `M${pt(x1, y1)} Q${pt(mx, my)} ${pt(x2, y2)}`;
+    return `<g fill="none" stroke="${ink}" stroke-width="${(r * 0.08).toFixed(2)}" stroke-linecap="round">
+      <path d="${arc(-r * 0.27, -r * 0.03, -r * 0.18, r * 0.07, -r * 0.09, -r * 0.03)}" />
+      <path d="${arc(r * 0.09, -r * 0.03, r * 0.18, r * 0.07, r * 0.27, -r * 0.03)}" />
+      <path d="${arc(-r * 0.075, r * 0.14, 0, r * 0.215, r * 0.075, r * 0.14)}" />
+    </g>`;
+  }
+  if (stage === 'quiet') {
+    const fy = cy - r * 0.54;
+    return `<g fill="none" stroke="${ink}" stroke-width="${(r * 0.072).toFixed(2)}" stroke-linecap="round">
+      <path d="M${(cx - r * 0.33).toFixed(1)} ${(fy - r * 0.01).toFixed(1)} q${(r * 0.095).toFixed(1)} ${(-r * 0.10).toFixed(1)} ${(r * 0.19).toFixed(1)} 0" />
+      <path d="M${(cx + r * 0.14).toFixed(1)} ${(fy - r * 0.01).toFixed(1)} q${(r * 0.095).toFixed(1)} ${(-r * 0.10).toFixed(1)} ${(r * 0.19).toFixed(1)} 0" />
+      <path d="M${(cx - r * 0.10).toFixed(1)} ${(fy + r * 0.14).toFixed(1)} q${(r * 0.10).toFixed(1)} ${(r * 0.085).toFixed(1)} ${(r * 0.20).toFixed(1)} 0" />
+    </g>`;
+  }
+  return `<g>
+    <circle cx="${(cx - r * 0.30).toFixed(1)}" cy="${(cy - r * 0.10).toFixed(1)}" r="${(r * 0.085).toFixed(2)}" fill="${ink}" />
+    <circle cx="${(cx + r * 0.30).toFixed(1)}" cy="${(cy - r * 0.10).toFixed(1)}" r="${(r * 0.085).toFixed(2)}" fill="${ink}" />
+    <path d="M${(cx - r * 0.24).toFixed(1)} ${(cy + r * 0.14).toFixed(1)} q${(r * 0.24).toFixed(1)} ${(r * 0.24).toFixed(1)} ${(r * 0.48).toFixed(1)} 0" fill="none" stroke="${ink}" stroke-width="${(r * 0.095).toFixed(2)}" stroke-linecap="round" />
+  </g>`;
+}
+
+function getCelestial(stage, w, h, backBase, cxOverride, cyOverride, scale = 1) {
+  const unit = Math.min(w, h * 0.62) * scale;
+  const color = PALETTE[stage];
+  if (stage === 'sleep') {
+    const r = unit * 0.19;
+    const cx = cxOverride ?? w * 0.62;
+    const cy = cyOverride ?? h * 0.30;
+    const stars = STARS.map(([x, y, sz]) =>
+      `<circle cx="${(w * x).toFixed(1)}" cy="${(backBase * y * 1.2).toFixed(1)}" r="${Math.max(1.2, unit * 0.009 * sz).toFixed(2)}" fill="${color}" fill-opacity="0.55" />`
+    ).join('');
+    return {
+      cx, cy, r, glowR: r * 2.7, glowOp: 0.38,
+      body: `<path d="${crescent(cx, cy, r)}" fill="${color}" />${whisperFace('sleep', cx, cy, r, color)}${stars}`,
+      bodyNoStars: `<path d="${crescent(cx, cy, r)}" fill="${color}" />${whisperFace('sleep', cx, cy, r, color)}`,
+    };
+  }
+  if (stage === 'quiet') {
+    const r = unit * 0.27;
+    const cx = cxOverride ?? w / 2;
+    const cy = cyOverride ?? (backBase + r * 0.05);
+    const body = `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" />${rays(cx, cy, r, color, [-155, -125, -90, -55, -25], 0.12)}${whisperFace('quiet', cx, cy, r, color)}`;
+    return { cx, cy, r, glowR: r * 2.8, glowOp: 0.44, body, bodyNoStars: body };
+  }
+  const r = unit * 0.20;
+  const cx = cxOverride ?? w / 2;
+  const cy = cyOverride ?? h * 0.34;
+  const body = `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${color}" />${rays(cx, cy, r, color, [0, 45, 90, 135, 180, 225, 270, 315], 0.16)}${whisperFace('rise', cx, cy, r, color)}`;
+  return { cx, cy, r, glowR: r * 3.1, glowOp: 0.42, body, bodyNoStars: body };
+}
+
+let uid = 0;
+function renderScene(variant, stage, enabled, brightness, kelvin) {
+  const w = 220, h = 308;
+  const id = 's' + (++uid);
+  const color = PALETTE[stage];
+  const sh = SHADE[stage];
+  const backBase = h * 0.72;
+  const frontBase = h * 0.82;
+  const nlHex = kelvinToHex(kelvin);
+  const nlCore = interp(nlHex, '#ffffff', 0.38);
+  const t = enabled ? Math.pow(brightness / 100, 0.85) : 0;
+
+  // Option D: Full-screen nightlight wash with dark soft-edged medallion window for the cue
+  if (variant === 'window' && t > 0) {
+    const winCx = w / 2, winCy = h * 0.48, winR = 69;
+    const miniBack = winCy + winR * 0.44;
+    const miniFront = winCy + winR * 0.64;
+    const cel = stage === 'sleep'
+      ? getCelestial('sleep', w, h, miniBack, winCx + 5, winCy - 10, 0.84)
+      : stage === 'quiet'
+        ? getCelestial('quiet', w, h, miniBack, winCx, miniBack + 2, 0.72)
+        : getCelestial('rise', w, h, miniBack, winCx, winCy - 6, 0.74);
+
+    const miniStars = stage === 'sleep' ? [
+      [winCx - 35, winCy - 28, 1.7], [winCx - 22, winCy - 44, 1.3],
+      [winCx + 38, winCy - 34, 1.5], [winCx - 42, winCy + 5, 1.3],
+      [winCx + 42, winCy + 4, 1.4],
+    ].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" fill-opacity="0.62" />`).join('') : '';
+
+    return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="${id}-bg" cx="50%" cy="38%" r="82%">
+          <stop offset="0%" stop-color="${nlCore}" stop-opacity="${(0.98 * t).toFixed(3)}" />
+          <stop offset="52%" stop-color="${nlHex}" stop-opacity="${(0.92 * t).toFixed(3)}" />
+          <stop offset="100%" stop-color="${shade(nlHex, 0.16)}" stop-opacity="${(0.84 * t).toFixed(3)}" />
+        </radialGradient>
+        <radialGradient id="${id}-feather" cx="50%" cy="50%" r="50%">
+          <stop offset="62%" stop-color="#050406" stop-opacity="0.96" />
+          <stop offset="78%" stop-color="#050406" stop-opacity="0.52" />
+          <stop offset="92%" stop-color="#050406" stop-opacity="0.14" />
+          <stop offset="100%" stop-color="#050406" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="${id}-msky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#000" />
+          <stop offset="0.45" stop-color="${shade(color, 0.94)}" />
+          <stop offset="1" stop-color="${shade(color, sh.sky)}" />
+        </linearGradient>
+        <radialGradient id="${id}-cglow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="${color}" stop-opacity="0.48" />
+          <stop offset="0.5" stop-color="${color}" stop-opacity="0.18" />
+          <stop offset="1" stop-color="${color}" stop-opacity="0" />
+        </radialGradient>
+        <clipPath id="${id}-clip"><circle cx="${winCx}" cy="${winCy}" r="${winR}" /></clipPath>
+      </defs>
+      <rect width="${w}" height="${h}" fill="#000" />
+      <rect width="${w}" height="${h}" fill="url(#${id}-bg)" />
+      <circle cx="${winCx}" cy="${winCy}" r="${winR + 28}" fill="url(#${id}-feather)" />
+      <g clip-path="url(#${id}-clip)">
+        <rect x="${winCx - winR}" y="${winCy - winR}" width="${winR * 2}" height="${winR * 2}" fill="url(#${id}-msky)" />
+        <circle cx="${cel.cx.toFixed(1)}" cy="${cel.cy.toFixed(1)}" r="${(cel.glowR * 0.95).toFixed(1)}" fill="url(#${id}-cglow)" />
+        ${cel.bodyNoStars}
+        ${miniStars}
+        <path d="${hills(w, h, miniBack, 0.05, 0.25)}" fill="${shade(color, sh.back)}" />
+        <path d="${hills(w, h, miniFront, 0.05, 0.30)}" fill="${shade(color, sh.front)}" />
+      </g>
+      <circle cx="${winCx}" cy="${winCy}" r="${winR}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.4" />
+    </svg>`;
+  }
+
+  // Standard full-bleed Horizon scene + nightlight glow variants A, B, C (or OFF)
+  const cel = getCelestial(stage, w, h, backBase);
+
+  let behindCelestial = '';
+  let overHills = '';
+  let extraDefs = '';
+
+  if (t > 0 && variant === 'edge') {
+    // Option A: Smooth elliptical frosted perimeter glow framing a deep dark horizon center
+    extraDefs = `
+      <radialGradient id="${id}-frame" cx="50%" cy="46%" r="72%" fx="50%" fy="46%">
+        <stop offset="0%" stop-color="${nlHex}" stop-opacity="0" />
+        <stop offset="46%" stop-color="${nlHex}" stop-opacity="0" />
+        <stop offset="68%" stop-color="${nlHex}" stop-opacity="${(0.32 * t).toFixed(3)}" />
+        <stop offset="86%" stop-color="${nlHex}" stop-opacity="${(0.76 * t).toFixed(3)}" />
+        <stop offset="100%" stop-color="${nlCore}" stop-opacity="${(0.98 * t).toFixed(3)}" />
+      </radialGradient>
+      <linearGradient id="${id}-edgeL" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="${nlCore}" stop-opacity="${(0.82 * t).toFixed(3)}" />
+        <stop offset="16%" stop-color="${nlHex}" stop-opacity="${(0.28 * t).toFixed(3)}" />
+        <stop offset="32%" stop-color="${nlHex}" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="${id}-edgeR" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0%" stop-color="${nlCore}" stop-opacity="${(0.82 * t).toFixed(3)}" />
+        <stop offset="16%" stop-color="${nlHex}" stop-opacity="${(0.28 * t).toFixed(3)}" />
+        <stop offset="32%" stop-color="${nlHex}" stop-opacity="0" />
+      </linearGradient>
+    `;
+    overHills = `
+      <rect width="${w}" height="${h}" fill="url(#${id}-frame)" />
+      <rect width="${w}" height="${h}" fill="url(#${id}-edgeL)" />
+      <rect width="${w}" height="${h}" fill="url(#${id}-edgeR)" />
+      <rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="17" fill="none" stroke="${nlCore}" stroke-opacity="${(0.55 * t).toFixed(3)}" stroke-width="3.5" />
+    `;
+  } else if (t > 0 && variant === 'mist') {
+    // Option B: Rich atmospheric glow rising softly from behind the rolling hills
+    extraDefs = `
+      <radialGradient id="${id}-mist" cx="50%" cy="68%" r="72%">
+        <stop offset="0%" stop-color="${nlCore}" stop-opacity="${(0.98 * t).toFixed(3)}" />
+        <stop offset="36%" stop-color="${nlHex}" stop-opacity="${(0.74 * t).toFixed(3)}" />
+        <stop offset="68%" stop-color="${nlHex}" stop-opacity="${(0.32 * t).toFixed(3)}" />
+        <stop offset="100%" stop-color="${nlHex}" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="${id}-lowwash" x1="0" y1="1" x2="0" y2="0.22">
+        <stop offset="0%" stop-color="${nlHex}" stop-opacity="${(0.55 * t).toFixed(3)}" />
+        <stop offset="55%" stop-color="${nlHex}" stop-opacity="${(0.22 * t).toFixed(3)}" />
+        <stop offset="100%" stop-color="${nlHex}" stop-opacity="0" />
+      </linearGradient>
+      <radialGradient id="${id}-pocket" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#050406" stop-opacity="${(stage === 'quiet' ? 0.38 * t : 0.18 * t).toFixed(3)}" />
+        <stop offset="68%" stop-color="#050406" stop-opacity="${(stage === 'quiet' ? 0.14 * t : 0).toFixed(3)}" />
+        <stop offset="100%" stop-color="#050406" stop-opacity="0" />
+      </radialGradient>
+    `;
+    behindCelestial = `
+      <rect width="${w}" height="${h}" fill="url(#${id}-lowwash)" />
+      <ellipse cx="${w / 2}" cy="${(backBase - 6).toFixed(1)}" rx="${(w * 0.96).toFixed(1)}" ry="${(h * 0.50).toFixed(1)}" fill="url(#${id}-mist)" />
+      <circle cx="${cel.cx.toFixed(1)}" cy="${cel.cy.toFixed(1)}" r="${(cel.r * 2.1).toFixed(1)}" fill="url(#${id}-pocket)" />
+    `;
+  } else if (t > 0 && variant === 'canopy') {
+    // Option C: Soft bedside lamp dome shining down from the top
+    extraDefs = `
+      <radialGradient id="${id}-canopy" cx="50%" cy="-4%" r="86%">
+        <stop offset="0%" stop-color="${nlCore}" stop-opacity="${(0.98 * t).toFixed(3)}" />
+        <stop offset="38%" stop-color="${nlHex}" stop-opacity="${(0.68 * t).toFixed(3)}" />
+        <stop offset="72%" stop-color="${nlHex}" stop-opacity="${(0.24 * t).toFixed(3)}" />
+        <stop offset="100%" stop-color="${nlHex}" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="${id}-cushion" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#070507" stop-opacity="${(0.56 * t).toFixed(3)}" />
+        <stop offset="52%" stop-color="#070507" stop-opacity="${(0.26 * t).toFixed(3)}" />
+        <stop offset="100%" stop-color="#070507" stop-opacity="0" />
+      </radialGradient>
+    `;
+    behindCelestial = `
+      <rect width="${w}" height="${h}" fill="url(#${id}-canopy)" />
+      <circle cx="${cel.cx.toFixed(1)}" cy="${cel.cy.toFixed(1)}" r="${(cel.r * 2.75).toFixed(1)}" fill="url(#${id}-cushion)" />
+    `;
+  }
+
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="${id}-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" />
+        <stop offset="0.35" stop-color="${shade(color, 0.97)}" />
+        <stop offset="1" stop-color="${shade(color, sh.sky)}" />
+      </linearGradient>
+      <radialGradient id="${id}-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="${color}" stop-opacity="${cel.glowOp}" />
+        <stop offset="0.45" stop-color="${color}" stop-opacity="${(cel.glowOp * 0.35).toFixed(3)}" />
+        <stop offset="1" stop-color="${color}" stop-opacity="0" />
+      </radialGradient>
+      ${extraDefs}
+    </defs>
+    <rect width="${w}" height="${h}" fill="url(#${id}-sky)" />
+    ${behindCelestial}
+    <circle cx="${cel.cx.toFixed(1)}" cy="${cel.cy.toFixed(1)}" r="${cel.glowR.toFixed(1)}" fill="url(#${id}-glow)" />
+    ${cel.body}
+    <path d="${hills(w, h, backBase, 0.075, 0.25)}" fill="${shade(color, sh.back)}" />
+    <path d="${hills(w, h, frontBase, 0.08, 0.30)}" fill="${shade(color, sh.front)}" />
+    ${overHills}
+  </svg>`;
+}
+
+const OPTIONS = [
+  {
+    id: 'edge',
+    title: 'A · Soft Edge Halo',
+    badge: 'Recommended',
+    pick: true,
+    desc: 'A warm or cool diffuser glow wraps all four edges of the screen, keeping the centre dark so Red, Yellow and Green stay unmistakable even at high brightness.',
+  },
+  {
+    id: 'mist',
+    title: 'B · Horizon Mist',
+    badge: 'Most storybook',
+    pick: false,
+    desc: 'Soft lamplight rises from behind the rolling hills like twilight mist, blending naturally into the Horizon scene while the character and hills keep their signal colour.',
+  },
+  {
+    id: 'canopy',
+    title: 'C · Overhead Canopy',
+    badge: 'Bedside lamp feel',
+    pick: false,
+    desc: 'A gentle dome of light washes down from the top edge like a nursery shade, with a subtle dark cushion around the moon or sun so its colour never washes out.',
+  },
+  {
+    id: 'window',
+    title: 'D · Full Glow + Cue Window',
+    badge: 'Brightest room light',
+    pick: false,
+    desc: 'Turns the whole screen into a soft nightlight for maximum room illumination, while a dark feathered window holds the pure Red, Yellow or Green sky in the middle.',
+  },
+];
+
+const STAGES = [
+  { id: 'sleep', time: '11:42 PM', label: 'Red · Sleep' },
+  { id: 'quiet', time: '6:35 AM', label: 'Yellow · Quiet' },
+  { id: 'rise', time: '7:00 AM', label: 'Green · Get up' },
+];
+
+const state = { enabled: true, brightness: 70, kelvin: 2400 };
+
+const controlBox = document.getElementById('controlBox');
+const toggleBtn = document.getElementById('toggleBtn');
+const toggleText = document.getElementById('toggleText');
+const brightSlider = document.getElementById('brightSlider');
+const brightVal = document.getElementById('brightVal');
+const tempSlider = document.getElementById('tempSlider');
+const tempVal = document.getElementById('tempVal');
+const tempSwatch = document.getElementById('tempSwatch');
+const presetsEl = document.getElementById('presets');
+const optionsEl = document.getElementById('options');
+
+function renderPresets() {
+  presetsEl.innerHTML = TEMP_STOPS.map(stop => {
+    const active = Math.abs(state.kelvin - stop.k) <= 150;
+    return `<button type="button" class="preset${active ? ' active' : ''}" data-k="${stop.k}">
+      <span class="preset-dot" style="background:${stop.hex}"></span>${stop.name}
+    </button>`;
+  }).join('');
+  presetsEl.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.kelvin = Number(btn.dataset.k);
+      if (!state.enabled) state.enabled = true;
+      tempSlider.value = String(state.kelvin);
+      renderAll();
+    });
+  });
+}
+
+function renderAll() {
+  const hex = kelvinToHex(state.kelvin);
+  controlBox.classList.toggle('is-off', !state.enabled);
+  toggleBtn.setAttribute('aria-pressed', String(state.enabled));
+  toggleText.textContent = state.enabled ? 'Nightlight On' : 'Nightlight Off';
+  brightVal.textContent = state.brightness + '%';
+  tempVal.textContent = `${kelvinLabel(state.kelvin)} · ${state.kelvin}K`;
+  tempSwatch.style.background = state.enabled ? hex : 'transparent';
+  renderPresets();
+
+  optionsEl.innerHTML = OPTIONS.map(opt => `
+    <section class="option">
+      <div class="option-head">
+        <div class="option-title">
+          <span>${opt.title}</span>
+          <span class="badge${opt.pick ? ' pick' : ''}">${opt.badge}</span>
+        </div>
+        <div class="option-desc">${opt.desc}</div>
+      </div>
+      <div class="grid">
+        ${STAGES.map(st => `
+          <div class="phone">
+            ${renderScene(opt.id, st.id, state.enabled, state.brightness, state.kelvin)}
+            <div class="chrome-top"><span>${st.time}</span><span>Hold</span></div>
+            <div class="chrome-bottom">${st.label}</div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `).join('');
+}
+
+toggleBtn.addEventListener('click', () => {
+  state.enabled = !state.enabled;
+  renderAll();
+});
+brightSlider.addEventListener('input', () => {
+  state.brightness = Number(brightSlider.value);
+  if (!state.enabled) state.enabled = true;
+  renderAll();
+});
+tempSlider.addEventListener('input', () => {
+  state.kelvin = Number(tempSlider.value);
+  if (!state.enabled) state.enabled = true;
+  renderAll();
+});
+
+renderAll();
+</script>
+</body>
+</html>

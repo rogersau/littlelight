@@ -1,8 +1,7 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { Palette } from '../domain/colors.ts';
-import type { Stage } from '../domain/schedule.ts';
-import { Dimmer } from './Controls.tsx';
+import { nightlightTempLabel, type Palette } from '../domain/colors.ts';
+import type { Nightlight, Stage } from '../domain/schedule.ts';
 import { HoldLockButton } from './HoldLockButton.tsx';
 import { Horizon, signalColor } from './Horizon.tsx';
 import { Icon } from './Illustrations.tsx';
@@ -25,23 +24,24 @@ type SessionControls = {
  * The bedside screen. The child only needs the picture: moon, peeking sun or
  * full sun. Everything for parents is small and faint so the room stays dark.
  */
-export function ClockPanel({ stage, now, palette, brightness, showClock, next, countdown, caption, session }: {
-  stage: Stage; now: Date; palette: Palette; brightness: number; horizontal?: boolean;
+export function ClockPanel({ stage, now, palette, brightness, nightlight, showClock, next, countdown, caption, session }: {
+  stage: Stage; now: Date; palette: Palette; brightness: number; nightlight: Nightlight; horizontal?: boolean;
   showClock: boolean; next: string; countdown: string | null; caption: string; session: SessionControls;
 }) {
   const { width, height } = useWindowDimensions();
   const short = Math.min(width, height) < 500;
   const color = signalColor(palette, stage);
   const copy = STAGE_COPY[stage];
+  const chromeOpacity = 1 - ((100 - brightness) / 100) * .45;
 
   return (
     <View style={styles.session}>
       <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image"
         accessibilityLabel={`${copy.label.replace(' · ', ', ')}. ${copy.title}. ${copy.description}`}>
-        <Horizon stage={stage} palette={palette} />
+        <Horizon stage={stage} palette={palette} brightness={brightness} nightlight={nightlight} />
       </View>
 
-      <SafeAreaView style={styles.safe} pointerEvents="box-none">
+      <SafeAreaView style={[styles.safe, { opacity: chromeOpacity }]} pointerEvents="box-none">
         <View style={[styles.top, { paddingHorizontal: short ? 14 : 22, paddingTop: short ? 8 : 14 }]} pointerEvents="box-none">
           {showClock ? (
             <Text style={[styles.clock, { fontSize: short ? 18 : 22 }]} accessibilityLabel={`Time ${formatClockTime(now)}`}>{formatClockTime(now)}</Text>
@@ -67,11 +67,10 @@ export function ClockPanel({ stage, now, palette, brightness, showClock, next, c
             <Text style={styles.whisperText}>{caption}</Text>
             <Text style={styles.whisperText} accessibilityLiveRegion="polite">{session.wake}</Text>
             <Text style={styles.whisperText}>{session.sound}</Text>
+            {nightlight.enabled && <Text style={styles.whisperText}>Nightlight · {nightlightTempLabel(nightlight.temperature)} {nightlight.brightness}%</Text>}
           </View>
         </View>
       </SafeAreaView>
-
-      <Dimmer brightness={brightness} />
     </View>
   );
 }
