@@ -12,7 +12,7 @@ import { DEFAULT_SETTINGS, getScheduleState, normalizeSettings, validateSettings
 import { clockState, countdownText, deadlineReached, nextPreview, startNap, startOverride, type NapMinutes, type TemporaryColor } from './domain/session.ts';
 import { decodeSettings, SETTINGS_KEY } from './domain/settings-storage.ts';
 import { useDeviceClock, useScreenAwake } from './hooks/useDeviceClock.ts';
-import { NOISE_LABELS, useNoise } from './hooks/useNoise.ts';
+import { NOISE_LABELS, useNoise } from './hooks/useNoise';
 import { useServiceWorker } from './hooks/useServiceWorker';
 
 export default function App() {

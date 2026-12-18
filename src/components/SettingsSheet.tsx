@@ -229,7 +229,7 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                   <Action label="Start nap" icon="clock" onPress={() => startNap(nap)} />
                 </Card>
                 <Section title="Device help & safety">
-                  <Text style={controls.help}>This is a visual routine aid, not an alarm. Leave the clock visible and the device safely powered and ventilated. Locking the device or switching apps can interrupt the clock and sound.</Text>
+                  <Text style={controls.help}>This is a visual routine aid, not an alarm. Leave the clock visible and the device safely powered and ventilated. Sleep sounds continue in the background where the device allows, though the visual clock needs the screen awake.</Text>
                   <Text style={controls.help}>Check stay-awake and sound on this device before bedtime. Hardware brightness and speaker volume are separate from app settings.</Text>
                   <Text style={controls.help}>The installed app works offline and saves your routine on this device. The hold gesture helps prevent casual taps and isn’t a security lock.</Text>
                 </Section>

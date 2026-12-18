@@ -28,7 +28,7 @@ Set bedtime and wake-up, then tap **Start night light** and leave it visible. Yo
 
 ## Bedside & Device Notes
 
-- Little Light is a **visual aid, not an alarm**. Keep the clock visible in the foreground and try **Keep screen awake** on your device before bedtime. Locking the screen or switching apps can interrupt sound.
+- Little Light is a **visual aid, not an alarm**. Keep the clock visible in the foreground and try **Keep screen awake** on your device before bedtime. Sleep sounds are configured to keep playing seamlessly in the background or with the screen locked where the device allows.
 - Hardware brightness and speaker volume are separate from the app’s dimmer and sound volume.
 - The hold gesture deters casual taps. It isn’t a security lock.
 

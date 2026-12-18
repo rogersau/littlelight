@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioSource } from 'expo-audio';
+import { NOISE_LABELS } from '../domain/noise.ts';
 import type { Noise, Settings } from '../domain/schedule.ts';
 import { deadlineReached, soundDeadline } from '../domain/session.ts';
+
+export { NOISE_LABELS };
 
 const SOURCES: Record<Noise, AudioSource> = {
   white: require('../../assets/sounds/white.wav'),
@@ -10,10 +13,10 @@ const SOURCES: Record<Noise, AudioSource> = {
   brown: require('../../assets/sounds/brown.wav'),
 };
 
-export const NOISE_LABELS: Record<Noise, string> = {
-  white: 'White noise',
-  pink: 'Pink noise',
-  brown: 'Brown noise',
+const LOCK_SCREEN_OPTIONS = {
+  showSeekForward: false,
+  showSeekBackward: false,
+  isLiveStream: true,
 };
 
 type SoundSettings = Pick<Settings, 'sound' | 'volume' | 'soundDuration'>;
@@ -34,6 +37,7 @@ export function useNoise(now: Date, notify: (message: string) => void) {
   }, []);
 
   const clearSource = useCallback(() => {
+    player.clearLockScreenControls();
     player.pause();
     player.replace(null);
     loaded.current = null;
@@ -52,10 +56,10 @@ export function useNoise(now: Date, notify: (message: string) => void) {
     try {
       await setAudioModeAsync({
         playsInSilentMode: true,
-        shouldPlayInBackground: false,
-        interruptionMode: 'mixWithOthers',
+        shouldPlayInBackground: true,
+        interruptionMode: 'doNotMixPersistent',
       });
-      if (requested !== operation.current || AppState.currentState !== 'active') return;
+      if (requested !== operation.current) return;
       const latest = current.current;
       if (!latest) return;
       if (deadlineReached(latest.endsAt, new Date())) {
@@ -63,6 +67,7 @@ export function useNoise(now: Date, notify: (message: string) => void) {
         return;
       }
       player.volume = latest.volume / 100;
+      const metadata = { title: NOISE_LABELS[latest.sound], artist: 'Little Light' };
       if (loaded.current !== latest.sound || player.currentStatus.error) {
         // Replacing a playing source can queue a native auto-resume callback.
         player.pause();
@@ -70,6 +75,7 @@ export function useNoise(now: Date, notify: (message: string) => void) {
         loaded.current = latest.sound;
       }
       player.loop = true;
+      player.setActiveForLockScreen(true, metadata, LOCK_SCREEN_OPTIONS);
       player.play();
     } catch {
       if (requested === operation.current) {
@@ -86,14 +92,22 @@ export function useNoise(now: Date, notify: (message: string) => void) {
   }, [now, stop]);
 
   useEffect(() => {
+    const endsAt = playback?.endsAt ?? null;
+    if (endsAt == null) return;
+    const delay = endsAt - Date.now();
+    if (delay <= 0) {
+      stop();
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (deadlineReached(current.current?.endsAt ?? null, new Date())) stop();
+    }, delay + 50);
+    return () => clearTimeout(timer);
+  }, [playback?.endsAt, stop]);
+
+  useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
-        // Cancel a start awaiting native audio configuration and pause a
-        // running loop while preserving the original wall-clock deadline.
-        operation.current += 1;
-        if (current.current) clearSource();
-        setStarting(false);
-      } else if (deadlineReached(current.current?.endsAt ?? null, new Date())) {
+      if (state === 'active' && deadlineReached(current.current?.endsAt ?? null, new Date())) {
         stop();
       }
     });
@@ -101,7 +115,7 @@ export function useNoise(now: Date, notify: (message: string) => void) {
       operation.current += 1;
       subscription.remove();
     };
-  }, [clearSource, stop]);
+  }, [stop]);
 
   function toggle(settings: SoundSettings) {
     if (current.current) {
