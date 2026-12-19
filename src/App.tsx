@@ -82,6 +82,20 @@ function LittleLight() {
     setDraft(normalizeSettings(options));
   }
 
+  function discardDraft() {
+    setDraft(null);
+    if (settings) sound.applySettings(settings);
+  }
+
+  function updateDraft(update: (previous: Settings) => Settings) {
+    if (!draft) return;
+    const next = update(draft);
+    setDraft(next);
+    if (next.sound !== draft.sound || next.volume !== draft.volume || next.soundDuration !== draft.soundDuration) {
+      sound.applySettings(next);
+    }
+  }
+
   function save(): string[] {
     if (!draft) return [];
     const result = validateSettings(draft);
@@ -130,7 +144,7 @@ function LittleLight() {
 
   function beginTemporary(value: TemporaryColor, message: string) {
     setTemporary(value);
-    setDraft(null);
+    discardDraft();
     startClock();
     notify(message);
   }
@@ -143,7 +157,7 @@ function LittleLight() {
     const liveSchedule = getScheduleState(options, new Date());
     if (liveSchedule.stage === 'sleep') {
       setTemporary(null);
-      setDraft(null);
+      discardDraft();
       startClock();
       notify('Back to sleep.');
       return;
@@ -162,12 +176,13 @@ function LittleLight() {
     </SafeAreaView>
   );
 
+  const activeSound = draft ?? settings;
   const soundStatus = sound.playback
     ? `${NOISE_LABELS[sound.playback.sound]} · ${sound.playing ? 'on' : sound.failed ? 'could not play' : sound.loading ? 'starting…' : 'paused'}`
-    : `${NOISE_LABELS[settings.sound]} · off`;
+    : `${NOISE_LABELS[activeSound.sound]} · off`;
   const soundTimer = sound.playback?.endsAt != null ? ` · ends ${formatClockTime(new Date(sound.playback.endsAt))}` : '';
   const resumeSound = sound.playback && !sound.playing && !sound.loading ? sound.resume : undefined;
-  const toggleSound = () => sound.toggle(settings);
+  const toggleSound = () => sound.toggle(activeSound);
   const horizontal = clockView && width > height && width >= 560;
   const activeStage = current.temporary?.stage ?? schedule.stage;
   const isSleeping = activeStage === 'sleep';
@@ -218,9 +233,9 @@ function LittleLight() {
       {notice && !draft && !clockView && <View style={styles.notice}>
         <Text style={styles.noticeText} accessibilityLiveRegion="polite">{notice}</Text>
       </View>}
-      {draft && <SettingsSheet draft={draft} updateDraft={update => setDraft(previous => previous ? update(previous) : null)}
-        onClose={() => setDraft(null)} onSave={save} clockView={clockView} session={session}
-        leaveClock={() => { setClockView(false); setDraft(null); }} endSession={endSession}
+      {draft && <SettingsSheet draft={draft} updateDraft={updateDraft}
+        onClose={discardDraft} onSave={save} clockView={clockView} session={session}
+        leaveClock={() => { setClockView(false); discardDraft(); }} endSession={endSession}
         temporary={current.temporary}
         sleepNow={isSleeping ? undefined : putToSleepNow}
         startNap={startTimedNap}

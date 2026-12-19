@@ -246,7 +246,7 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                   onChange={value => update('soundDuration', value)} renderLabel={timeLabel} />
                 <View style={styles.divider} />
                 <Range label="Sound volume" max={50} step={1} value={draft.volume} onValueChange={value => update('volume', value)} />
-                <Text style={controls.help}>Start low. A percentage isn’t a sound-level measurement. Playback uses your saved sound settings.</Text>
+                <Text style={controls.help}>Start low. A percentage isn’t a sound-level measurement. Changes preview live while playing; save to keep them.</Text>
                 <Action label={soundEnabled ? 'Stop sound' : 'Play sound'} icon="sound" onPress={toggleSound} />
                 <Text style={controls.help} accessibilityLiveRegion="polite">{soundStatus}</Text>
               </Card>}

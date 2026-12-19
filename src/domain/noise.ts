@@ -13,7 +13,7 @@ export const NOISE_SEEDS: Record<Noise, number> = {
 };
 
 export const NOISE_SAMPLE_RATE = 24_000;
-export const DEFAULT_CROSSFADE_SECONDS = 0.25;
+export const DEFAULT_CROSSFADE_SECONDS = 0.5;
 
 type NoiseSampleOptions = {
   sampleRate?: number;
@@ -39,7 +39,11 @@ export function createNoiseSamples(
 
   const samples = new Float32Array(frames + fade);
   let seed = (options.seed ?? NOISE_SEEDS[type]) | 0;
-  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, brown = 0;
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  let brown = 0, brownLp = 0, brownHpIn = 0, brownHpOut = 0;
+  const brownIntAlpha = (2 * Math.PI * 75) / sampleRate;
+  const brownLpAlpha = (2 * Math.PI * 220) / (2 * Math.PI * 220 + sampleRate);
+  const brownHpAlpha = sampleRate / (2 * Math.PI * 28 + sampleRate);
 
   for (let i = -warmup; i < samples.length; i += 1) {
     seed ^= seed << 13;
@@ -50,8 +54,12 @@ export function createNoiseSamples(
     if (type === 'white') {
       sample = white * 0.38;
     } else if (type === 'brown') {
-      brown = (brown + 0.02 * white) / 1.02;
-      sample = brown * 2.1;
+      brown = (brown + brownIntAlpha * white) / (1 + brownIntAlpha);
+      brownLp += brownLpAlpha * (brown - brownLp);
+      const hp = brownHpAlpha * (brownHpOut + brownLp - brownHpIn);
+      brownHpIn = brownLp;
+      brownHpOut = hp;
+      sample = hp * 4.0;
     } else {
       b0 = 0.99886 * b0 + white * 0.0555179;
       b1 = 0.99332 * b1 + white * 0.0750759;

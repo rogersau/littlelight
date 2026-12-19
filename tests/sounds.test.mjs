@@ -75,6 +75,29 @@ test('synthesized noise loops seamlessly without boundary step clicks or crossfa
   }
 });
 
+test('brown noise has a much deeper low-frequency spectrum than pink and white noise', () => {
+  // Measure high-frequency energy via first-difference RMS divided by total RMS:
+  // deeper/darker noise changes more slowly sample-to-sample, so diffRatio is much smaller.
+  function diffRatio(samples) {
+    let sumSq = 0;
+    let diffSq = 0;
+    for (let i = 1; i < samples.length; i += 1) {
+      const s = samples[i];
+      const d = s - samples[i - 1];
+      sumSq += s * s;
+      diffSq += d * d;
+    }
+    return Math.sqrt(diffSq / sumSq);
+  }
+
+  const whiteRatio = diffRatio(createNoiseSamples('white', 4));
+  const pinkRatio = diffRatio(createNoiseSamples('pink', 4));
+  const brownRatio = diffRatio(createNoiseSamples('brown', 4));
+
+  assert.ok(pinkRatio < whiteRatio * 0.5, `pink (${pinkRatio.toFixed(4)}) should be much deeper than white (${whiteRatio.toFixed(4)})`);
+  assert.ok(brownRatio < pinkRatio * 0.25, `brown (${brownRatio.toFixed(4)}) should be dramatically deeper than pink (${pinkRatio.toFixed(4)})`);
+});
+
 test('silent background keep-alive WAV is a valid, completely silent mono PCM stream', () => {
   const wav = createSilentWavePcm16(15, 16_000);
   const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
