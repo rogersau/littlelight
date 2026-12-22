@@ -11,7 +11,22 @@ import {
   nightlightTempLabel,
   type Palette,
 } from '../domain/colors.ts';
-import { NOISES, SOUND_DURATIONS, type Routine, type Settings, type Stage } from '../domain/schedule.ts';
+import {
+  formatShiftDelta,
+  formatTime,
+  NOISES,
+  resetTravelToHome,
+  ROUTINE_PROFILES,
+  routineShiftOffset,
+  shiftSettingsSchedule,
+  SOUND_DURATIONS,
+  switchRoutineProfile,
+  type Routine,
+  type RoutineProfileId,
+  type Settings,
+  type ShiftMinutes,
+  type Stage,
+} from '../domain/schedule.ts';
 import { NAP_MINUTES, STAGES, type NapMinutes } from '../domain/session.ts';
 import { Action, Choices, ColorDot, Range, Section, Toggle, styles as controls } from './Controls.tsx';
 import { Horizon } from './Horizon.tsx';
@@ -30,7 +45,13 @@ type Tab = typeof TABS[number];
 const INTENSITIES = [0, DEFAULT_COLOR_INTENSITY, 100] as const;
 const TEMP_GRADIENT = 'linear-gradient(90deg, #ff8a36 0%, #ffae63 24%, #ffd099 48%, #fff0da 72%, #dbe8ff 100%)';
 const NOISE_CHOICES = { white: 'White', pink: 'Pink', brown: 'Brown' };
+const PROFILE_LABELS: Record<RoutineProfileId, string> = { home: 'Home', travel: 'Travel' };
 const OVERRIDE_LABELS = { sleep: 'Red · Sleep', quiet: 'Yellow · Quiet', rise: 'Green · Get up' };
+
+const SHIFT_ROWS = [
+  [-60, -30, -15],
+  [15, 30, 60],
+] as const satisfies readonly (readonly ShiftMinutes[])[];
 
 function timeLabel(minutes: number): string {
   if (minutes === 0) return 'Until I stop it';
@@ -85,11 +106,15 @@ type Props = {
   soundEnabled: boolean;
   soundStatus: string;
   toggleSound: () => void;
+  chimePlaying: boolean;
+  onPreviewChime: () => void;
+  onStopChime: () => void;
   notice: string | null;
 };
 
 export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, session, leaveClock, endSession,
-  temporary, sleepNow, startNap, startOverride, cancelTemporary, soundEnabled, soundStatus, toggleSound, notice }: Props) {
+  temporary, sleepNow, startNap, startOverride, cancelTemporary, soundEnabled, soundStatus, toggleSound,
+  chimePlaying, onPreviewChime, onStopChime, notice }: Props) {
   const [tab, setTab] = useState<Tab>('Routine');
   const [errors, setErrors] = useState<string[]>([]);
   const [nap, setNap] = useState<NapMinutes>(60);
@@ -114,6 +139,41 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
     setErrors([]);
     updateDraft(previous => ({ ...previous, [routine]: { ...previous[routine], [field]: value } }));
   };
+  const selectProfile = (target: RoutineProfileId) => {
+    setErrors([]);
+    updateDraft(previous => switchRoutineProfile(previous, target));
+  };
+  const applyShift = (delta: ShiftMinutes) => {
+    const shifted = shiftSettingsSchedule(draft, delta);
+    if (!shifted.ok) {
+      setErrors(shifted.errors);
+      return;
+    }
+    setErrors([]);
+    updateDraft(() => shifted.settings);
+  };
+  const resetTravel = () => {
+    setErrors([]);
+    updateDraft(previous => resetTravelToHome(previous));
+  };
+
+  const travelSummary = useMemo(() => {
+    if (draft.activeProfile !== 'travel' || !draft.standbyProfile) return null;
+    const home = draft.standbyProfile;
+    const offset = routineShiftOffset(home.everyday, draft.everyday, draft.yellowEnabled);
+    const sameMode = home.scheduleMode === draft.scheduleMode && home.yellowEnabled === draft.yellowEnabled;
+    const sameWeekend = home.weekend.bedtime === draft.weekend.bedtime
+      && home.weekend.quiet === draft.weekend.quiet
+      && home.weekend.rise === draft.weekend.rise;
+    if (offset === 0 && sameMode && (draft.scheduleMode === 'everyday' || sameWeekend)) {
+      return { label: 'Same as Home', differs: false };
+    }
+    if (offset !== null && offset !== 0) {
+      return { label: `Shifted ${formatShiftDelta(offset)} from Home`, differs: true };
+    }
+    return { label: 'Custom Travel times', differs: true };
+  }, [draft]);
+
   const changeTab = (next: Tab) => {
     if (next === tab) return;
     setTab(next);
@@ -163,7 +223,48 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                 {errors.length > 0 && <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
                   {errors.map(message => <Text key={message} style={styles.errorText}>{message}</Text>)}
                 </View>}
-                <Card title="Everyday routine" icon="clock">
+                <Card title="Travel & timezone shift" icon="travel">
+                  <Choices label="Active routine" options={ROUTINE_PROFILES} value={draft.activeProfile}
+                    onChange={selectProfile} renderLabel={value => PROFILE_LABELS[value]} />
+                  <Text style={controls.help}>
+                    {draft.activeProfile === 'travel'
+                      ? 'Your Home routine stays saved while you shift times for another timezone or trip.'
+                      : 'Switch to Travel to shift times for a trip without changing your saved Home routine.'}
+                  </Text>
+                  {travelSummary && (
+                    <View style={styles.travelRow}>
+                      <Text style={styles.travelBadge}>{travelSummary.label}</Text>
+                      {travelSummary.differs && (
+                        <Pressable accessibilityRole="button" onPress={resetTravel}
+                          style={({ pressed }) => [styles.resetLink, pressed && controls.pressed]}>
+                          <Text style={styles.resetLinkText}>Reset to Home</Text>
+                        </Pressable>
+                      )}
+                    </View>
+                  )}
+                  <View style={styles.divider} />
+                  <Text style={controls.label}>One-tap schedule shift</Text>
+                  <View style={styles.shiftRows} accessibilityLabel="Shift schedule times">
+                    {SHIFT_ROWS.map((row, rowIndex) => (
+                      <View key={rowIndex} style={styles.shiftRow}>
+                        {row.map(delta => (
+                          <Pressable key={delta} accessibilityRole="button"
+                            accessibilityLabel={`Shift routine ${delta > 0 ? 'later' : 'earlier'} by ${Math.abs(delta)} minutes`}
+                            onPress={() => applyShift(delta)}
+                            style={({ pressed }) => [styles.shiftChip, delta > 0 && styles.shiftChipLater, pressed && controls.pressed]}>
+                            <Text style={[styles.shiftChipText, delta > 0 && styles.shiftChipTextLater]}>
+                              {`${delta > 0 ? '+' : ''}${delta}m`}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                  <Text style={controls.help}>
+                    Moves bedtime, quiet time, and wake-up together · Currently {formatTime(draft.everyday.bedtime)} to {formatTime(draft.everyday.rise)}.
+                  </Text>
+                </Card>
+                <Card title={draft.activeProfile === 'travel' ? 'Travel routine' : 'Everyday routine'} icon="clock">
                   <Toggle label="Quiet time before wake-up" value={draft.yellowEnabled}
                     onValueChange={value => update('yellowEnabled', value)} />
                   <RoutineFields title="Routine times" routine={draft.everyday} quiet={draft.yellowEnabled} palette={palette}
@@ -234,22 +335,35 @@ export function SettingsSheet({ draft, updateDraft, onClose, onSave, clockView, 
                 <Card title="Clock display" icon="clock">
                   <Toggle label="Show digital clock" value={draft.showClock} onValueChange={value => update('showClock', value)} />
                   <Toggle label="Show countdown" value={draft.showCountdown} onValueChange={value => update('showCountdown', value)} />
+                  <Toggle label="OLED pixel shift" description="Gently drifts the sky and clock overnight to help prevent screen burn-in"
+                    value={draft.oledPixelShift} onValueChange={value => update('oledPixelShift', value)} />
                   <Toggle label="Keep screen awake" description="While a clock session is active and the app is visible"
                     value={draft.keepAwake} onValueChange={value => update('keepAwake', value)} />
                 </Card>
               </>}
 
-              {tab === 'Sound' && <Card title="Sleep sounds" icon="sound">
-                <Choices label="Noise type" options={NOISES} value={draft.sound} onChange={value => update('sound', value)}
-                  renderLabel={value => NOISE_CHOICES[value]} />
-                <Choices label="Stop sound after" options={SOUND_DURATIONS} value={draft.soundDuration}
-                  onChange={value => update('soundDuration', value)} renderLabel={timeLabel} />
-                <View style={styles.divider} />
-                <Range label="Sound volume" max={50} step={1} value={draft.volume} onValueChange={value => update('volume', value)} />
-                <Text style={controls.help}>Start low. A percentage isn’t a sound-level measurement. Changes preview live while playing; save to keep them.</Text>
-                <Action label={soundEnabled ? 'Stop sound' : 'Play sound'} icon="sound" onPress={toggleSound} />
-                <Text style={controls.help} accessibilityLiveRegion="polite">{soundStatus}</Text>
-              </Card>}
+              {tab === 'Sound' && <>
+                <Card title="Sleep sounds" icon="sound">
+                  <Choices label="Noise type" options={NOISES} value={draft.sound} onChange={value => update('sound', value)}
+                    renderLabel={value => NOISE_CHOICES[value]} />
+                  <Choices label="Stop sound after" options={SOUND_DURATIONS} value={draft.soundDuration}
+                    onChange={value => update('soundDuration', value)} renderLabel={timeLabel} />
+                  <View style={styles.divider} />
+                  <Range label="Sound volume" max={50} step={1} value={draft.volume} onValueChange={value => update('volume', value)} />
+                  <Text style={controls.help}>Start low. A percentage isn’t a sound-level measurement. Changes preview live while playing; save to keep them.</Text>
+                  <Action label={soundEnabled ? 'Stop sound' : 'Play sound'} icon="sound" onPress={toggleSound} />
+                  <Text style={controls.help} accessibilityLiveRegion="polite">{soundStatus}</Text>
+                </Card>
+                <Card title="Morning chime" icon="bell">
+                  <Toggle label="Gentle morning chime" description="Plays a soft chime once when the green sun rises"
+                    value={draft.morningChimeEnabled} onValueChange={value => update('morningChimeEnabled', value)} />
+                  <Action label={chimePlaying ? 'Stop chime preview' : 'Preview morning chime'} icon="bell"
+                    onPress={chimePlaying ? onStopChime : onPreviewChime} />
+                  <Text style={controls.help}>
+                    Optional wake-up cue during an active night light session. Hardware speaker volume controls chime loudness.
+                  </Text>
+                </Card>
+              </>}
 
               {tab === 'Nap & Now' && <>
                 {temporary && <View style={styles.temporary}>
@@ -340,6 +454,19 @@ const styles = StyleSheet.create({
   previewTitle: { color: theme.ink, fontSize: 10.5, textAlign: 'center' },
   tempChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tempDot: { width: 9, height: 9, borderRadius: 5 },
+  travelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  travelBadge: { color: theme.accent, backgroundColor: theme.accentSoft, borderWidth: 1, borderColor: theme.accent + '50',
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, fontSize: 12, fontWeight: '700', overflow: 'hidden' },
+  resetLink: { minHeight: 36, paddingHorizontal: 11, borderRadius: 999, borderWidth: 1, borderColor: theme.line,
+    backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
+  resetLinkText: { color: theme.ink, fontSize: 12, fontWeight: '700' },
+  shiftRows: { gap: 7 },
+  shiftRow: { flexDirection: 'row', gap: 7 },
+  shiftChip: { flex: 1, minHeight: 44, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1,
+    borderColor: theme.line, backgroundColor: theme.surfaceElevated, alignItems: 'center', justifyContent: 'center' },
+  shiftChipLater: { borderColor: theme.accent + '45', backgroundColor: theme.accentSoft },
+  shiftChipText: { color: theme.ink, fontSize: 13.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  shiftChipTextLater: { color: theme.accent },
   divider: { borderTopWidth: 1, borderColor: theme.line, marginVertical: 3 },
   overrides: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   override: { flexGrow: 1, minHeight: 50, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6,

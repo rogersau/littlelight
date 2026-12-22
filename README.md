@@ -20,10 +20,11 @@ Set bedtime and wake-up, then tap **Start night light** and leave it visible. Yo
 
 - **A bedside screen made for toddlers.** One big, simple shape in one colour on a mostly black screen, so it’s easy to read from bed and keeps the room dark. There are no words for the child, and the time and status are small and faint for parents. Stages fade over slowly instead of snapping.
 - **A calm parent screen.** A live preview, a timeline of the night, and the moon, sunrise and sun times at a glance, plus **Gentle to Vivid** color intensity and an app-only dimmer.
-- **Your family’s routine.** Everyday times, a separate Friday and Saturday night schedule, and optional quiet time, digital clock, and countdown.
+- **Your family’s routine.** Everyday times, a separate Friday and Saturday night schedule, optional quiet time, digital clock, and countdown, plus switchable **Home** and **Travel** routines with one-tap `±15m`, `±30m`, and `±60m` timezone shift controls.
+- **Horizon Mist nightlight & OLED pixel shift.** Optional warm-to-cool room nightlight (`1800K`–`5500K`) behind the hills and gentle periodic OLED pixel-shift burn-in protection during overnight display mode.
 - **Parent settings.** Hold for **1.5 seconds** in bedside mode to deter accidental toddler taps.
-- **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, choose another duration in settings, or override the color until the next scheduled change.
-- **Sleep sounds.** Built-in **white, pink, and brown noise** loops with volume control and an auto-stop timer.
+- **Quick naps and temporary colors.** Start a `30m`, `60m`, or `90m` nap in one tap, put the clock to sleep immediately, choose another duration in settings, or override the color until the next scheduled change.
+- **Sleep sounds & gentle morning chime.** Built-in seamlessly gapless **white, pink, and brown noise** loops with live Settings preview, background playback, and an optional gentle morning chime when the green sun rises.
 - **Local-first and private.** No accounts or tracking. Settings stay on your device, and both the installed web app (PWA) and native Android/iOS builds work offline — including sleep sounds.
 
 ## Bedside & Device Notes
@@ -52,6 +53,6 @@ npx expo install --check
 npm run export:native
 ```
 
-The native export verifies the iOS and Android bundles and assets. It doesn’t install the app. GitHub Actions builds the Android APK and an unsigned iOS Simulator app, and deploys successful `main` web builds to GitHub Pages.
+The native export verifies the iOS and Android bundles and assets. It doesn’t install the app. GitHub Actions builds the Android APK and an unsigned iOS Simulator app, deploys successful `main` web builds to GitHub Pages, and publishes release-signed Android APKs with SHA-256 verification on `v*` tags via `.github/workflows/release-apk.yml` (requiring repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`).
 
 [light.maybalco.com](https://light.maybalco.com) is served separately by a Cloudflare Worker. After `npm run build:web`, deploy the root-path web export with `npx wrangler deploy` from the repo root; the Worker and custom domain are declared in `wrangler.jsonc`.

@@ -19,7 +19,17 @@ test('malformed, invalid and incompatible saves safely fall back to the full def
 });
 
 test('valid version-one saves retain all settings and clear unknown fields', () => {
-  const { colorIntensity, nightlightEnabled, nightlightBrightness, nightlightTemperature, ...legacy } = DEFAULT_SETTINGS;
+  const {
+    colorIntensity,
+    nightlightEnabled,
+    nightlightBrightness,
+    nightlightTemperature,
+    activeProfile,
+    standbyProfile,
+    oledPixelShift,
+    morningChimeEnabled,
+    ...legacy
+  } = DEFAULT_SETTINGS;
   const { settings, warning } = decodeSettings(JSON.stringify({ ...legacy, showCountdown: true, extra: 'ignored' }));
   assert.deepEqual(settings, {
     ...legacy,
@@ -28,6 +38,10 @@ test('valid version-one saves retain all settings and clear unknown fields', () 
     nightlightEnabled,
     nightlightBrightness,
     nightlightTemperature,
+    activeProfile,
+    standbyProfile,
+    oledPixelShift,
+    morningChimeEnabled,
   });
   assert.equal(warning, null);
 });

@@ -46,7 +46,7 @@ export const Cue = memo(function Cue({ stage, palette, size = 38 }: { stage: Sta
   );
 });
 
-export type IconName = 'sun' | 'moon' | 'lamp' | 'lock' | 'play' | 'sound' | 'close' | 'arrow' | 'check' | 'chevron' | 'sliders' | 'clock' | 'sparkles';
+export type IconName = 'sun' | 'moon' | 'lamp' | 'lock' | 'play' | 'sound' | 'close' | 'arrow' | 'check' | 'chevron' | 'sliders' | 'clock' | 'sparkles' | 'travel' | 'bell';
 
 const icons: Record<IconName, ReactNode> = {
   sun: <><Circle cx={12} cy={12} r={4} /><Path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></>,
@@ -62,6 +62,8 @@ const icons: Record<IconName, ReactNode> = {
   sliders: <><Path d="M4 6h4m4 0h8M4 12h10m4 0h2M4 18h4m4 0h8" /><Circle cx={10} cy={6} r={2} /><Circle cx={16} cy={12} r={2} /><Circle cx={10} cy={18} r={2} /></>,
   clock: <><Circle cx={12} cy={12} r={9} /><Path d="M12 7v5l3 2" /></>,
   sparkles: <><Path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9L10 3Z" /><Path d="M19 13v7m-3.5-3.5h7m-18 1v4m-2-2h4" /></>,
+  travel: <><Circle cx={12} cy={12} r={9} /><Path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" /></>,
+  bell: <><Path d="M6.5 15.5h11l-1.3-1.9a4.5 4.5 0 0 1-.8-2.6V10a3.4 3.4 0 0 0-6.8 0v1a4.5 4.5 0 0 1-.8 2.6l-1.3 1.9Z" /><Path d="M10 18.5a2.1 2.1 0 0 0 4 0" /></>,
 };
 
 export function Icon({ name, color, size = 21 }: { name: IconName; color: string; size?: number }) {

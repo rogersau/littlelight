@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { nightlightColor, nightlightTempLabel, type Palette } from '../domain/colors.ts';
-import type { Nightlight, ScheduleState, Stage } from '../domain/schedule.ts';
+import type { Nightlight, RoutineProfileId, ScheduleState, Stage } from '../domain/schedule.ts';
 import type { NapMinutes } from '../domain/session.ts';
 import { formatClockTime } from './ClockPanel.tsx';
 import { groundColor, Horizon, shade, signalColor } from './Horizon.tsx';
@@ -28,6 +28,9 @@ type HomeProps = {
   nightlight: Nightlight & { toggle: () => void };
   schedule: ScheduleState;
   quiet: boolean;
+  activeProfile: RoutineProfileId;
+  travelOffsetLabel: string | null;
+  switchProfile: (profile: RoutineProfileId) => void;
   session: boolean;
   wake: string;
   sound: { enabled: boolean; status: string; toggle: () => void; resume?: () => void };
@@ -112,7 +115,7 @@ function NightStrip({ schedule, quiet, palette, now }: { schedule: ScheduleState
   );
 }
 
-export function Home({ width, now, stage, palette, brightness, nightlight, schedule, quiet, session, wake, sound, start, sleepNow, cancelTemporary, startNap, settings,
+export function Home({ width, now, stage, palette, brightness, nightlight, schedule, quiet, activeProfile, travelOffsetLabel, switchProfile, session, wake, sound, start, sleepNow, cancelTemporary, startNap, settings,
   showClock, caption, next, countdown, previewSelected, previewSelect, previewNext, previewDismiss }: HomeProps) {
   const wide = width >= 860;
   const narrow = width < 480;
@@ -181,8 +184,27 @@ export function Home({ width, now, stage, palette, brightness, nightlight, sched
   const plan = (
     <View style={styles.plan}>
       <View style={styles.planHead}>
-        <Text style={styles.planTitle}>Tonight</Text>
-        <Text style={styles.tag}>{tagLabel}</Text>
+        <View style={styles.planHeadCopy}>
+          <Text style={styles.planTitle}>Tonight</Text>
+          <Text style={[styles.tag, activeProfile === 'travel' && styles.tagTravel]}>
+            {activeProfile === 'travel'
+              ? `Travel${travelOffsetLabel ? ` · ${travelOffsetLabel}` : ''}`
+              : tagLabel}
+          </Text>
+        </View>
+        <View style={styles.profileSwitch} accessibilityRole="radiogroup" accessibilityLabel="Active routine">
+          {(['home', 'travel'] as const).map(profile => {
+            const checked = activeProfile === profile;
+            const label = profile === 'home' ? 'Home' : 'Travel';
+            return (
+              <Pressable key={profile} onPress={() => switchProfile(profile)} accessibilityRole="radio"
+                accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={`${label} routine`}
+                style={({ pressed }) => [styles.profileOption, checked && styles.profileOptionActive, pressed && styles.pressed]}>
+                <Text style={[styles.profileOptionText, checked && styles.profileOptionTextActive]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       {!previewActive && <Text style={styles.next}>{next}{countdown ? <Text style={{ color }}> · {countdown}</Text> : null}</Text>}
 
@@ -341,10 +363,18 @@ const styles = StyleSheet.create({
   sceneClockNarrow: { fontSize: 22, lineHeight: 26 },
 
   plan: { borderRadius: 24, borderWidth: 1, borderColor: ui.cardBorder, backgroundColor: ui.card, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 },
-  planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 8 },
+  planHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 8 },
+  planHeadCopy: { flexDirection: 'row', alignItems: 'center', columnGap: 8, flexShrink: 1 },
   planTitle: { fontFamily: theme.serif, fontSize: 24, lineHeight: 28, color: ui.paper, letterSpacing: -0.3 },
   tag: { fontFamily: sans, fontSize: 10, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', color: ui.muted,
     paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(242, 233, 222, 0.06)', overflow: 'hidden' },
+  tagTravel: { color: theme.accent, backgroundColor: theme.accentSoft },
+  profileSwitch: { flexDirection: 'row', alignItems: 'center', padding: 3, borderRadius: 999, borderWidth: 1,
+    borderColor: ui.cardBorder, backgroundColor: '#0e0c0d' },
+  profileOption: { minHeight: 30, paddingHorizontal: 11, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  profileOptionActive: { backgroundColor: theme.accentSoft },
+  profileOptionText: { fontFamily: sans, fontSize: 11.5, fontWeight: '700', color: ui.muted },
+  profileOptionTextActive: { color: theme.accent },
   next: { marginTop: 4, fontFamily: sans, fontSize: 13, lineHeight: 18, color: ui.muted },
   strip: { marginTop: 16, marginBottom: 6, position: 'relative' },
   bar: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row' },

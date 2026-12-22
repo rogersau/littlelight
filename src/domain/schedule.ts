@@ -11,7 +11,18 @@ export type Stage = 'sleep' | 'quiet' | 'rise';
 export type Noise = 'white' | 'pink' | 'brown';
 export type SoundDuration = 0 | 15 | 30 | 60 | 120;
 export type Routine = { bedtime: string; quiet: string; rise: string };
+export type RoutineProfileId = 'home' | 'travel';
+export type RoutineProfile = {
+  scheduleMode: 'everyday' | 'weekend';
+  everyday: Routine;
+  weekend: Routine;
+  yellowEnabled: boolean;
+};
 export type Nightlight = { enabled: boolean; brightness: number; temperature: number };
+
+export const ROUTINE_PROFILES = ['home', 'travel'] as const satisfies readonly RoutineProfileId[];
+export const SHIFT_MINUTES = [-60, -30, -15, 15, 30, 60] as const;
+export type ShiftMinutes = typeof SHIFT_MINUTES[number];
 
 export type Settings = {
   version: 1;
@@ -19,6 +30,8 @@ export type Settings = {
   everyday: Routine;
   weekend: Routine;
   yellowEnabled: boolean;
+  activeProfile: RoutineProfileId;
+  standbyProfile: RoutineProfile | null;
   brightness: number;
   colorIntensity: number;
   nightlightEnabled: boolean;
@@ -26,17 +39,33 @@ export type Settings = {
   nightlightTemperature: number;
   showClock: boolean;
   showCountdown: boolean;
+  oledPixelShift: boolean;
   sound: Noise;
   volume: number;
   soundDuration: SoundDuration;
+  morningChimeEnabled: boolean;
   keepAwake: boolean;
 };
 
-type SavedSettings = Omit<Settings, 'colorIntensity' | 'nightlightEnabled' | 'nightlightBrightness' | 'nightlightTemperature'> & {
+type SavedSettings = Omit<
+  Settings,
+  | 'colorIntensity'
+  | 'nightlightEnabled'
+  | 'nightlightBrightness'
+  | 'nightlightTemperature'
+  | 'activeProfile'
+  | 'standbyProfile'
+  | 'oledPixelShift'
+  | 'morningChimeEnabled'
+> & {
   colorIntensity?: number;
   nightlightEnabled?: boolean;
   nightlightBrightness?: number;
   nightlightTemperature?: number;
+  activeProfile?: RoutineProfileId;
+  standbyProfile?: RoutineProfile | null;
+  oledPixelShift?: boolean;
+  morningChimeEnabled?: boolean;
 };
 type Routines = Pick<Settings, 'scheduleMode' | 'everyday' | 'weekend'>;
 type NightLabel = 'every day' | 'weeknight' | 'weekend';
@@ -61,6 +90,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   everyday: Object.freeze({ bedtime: '19:30', quiet: '06:30', rise: '07:00' }),
   weekend: Object.freeze({ bedtime: '20:00', quiet: '07:00', rise: '07:30' }),
   yellowEnabled: true,
+  activeProfile: 'home',
+  standbyProfile: null,
   brightness: 60,
   colorIntensity: DEFAULT_COLOR_INTENSITY,
   nightlightEnabled: false,
@@ -68,9 +99,11 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   nightlightTemperature: DEFAULT_NIGHTLIGHT_TEMP,
   showClock: true,
   showCountdown: false,
+  oledPixelShift: true,
   sound: 'pink',
   volume: 12,
   soundDuration: 60,
+  morningChimeEnabled: false,
   keepAwake: true,
 });
 
@@ -145,6 +178,42 @@ function validateSchedule(schedule: unknown, name: string, yellowEnabled: boolea
   return true;
 }
 
+function validateWeekendHandoffs(routines: Routines, errors: string[], prefix = '') {
+  // Check handoffs as well as each schedule in isolation. For example, an
+  // early Friday bedtime must still leave six hours after Friday's wake-up.
+  for (let weekday = 0; weekday < 7; weekday += 1) {
+    const current = scheduleForDay(routines, weekday);
+    const next = scheduleForDay(routines, (weekday + 1) % 7);
+    const bedtime = minutes(current.bedtime);
+    const riseOffset = forwardMinutes(bedtime, minutes(current.rise));
+    const gap = MINUTES_PER_DAY + minutes(next.bedtime) - bedtime - riseOffset;
+    if (gap < MIN_DAY_MINUTES) {
+      errors.push(`${prefix}Weekday and weekend schedules must leave at least 6 daytime hours between nights.`);
+      break;
+    }
+  }
+}
+
+function validateRoutineProfile(value: unknown, label: string, errors: string[]): value is RoutineProfile {
+  if (!isRecord(value)) {
+    errors.push(`${label} routine is missing or invalid.`);
+    return false;
+  }
+  if (value.scheduleMode !== 'everyday' && value.scheduleMode !== 'weekend') {
+    errors.push(`${label} routine must choose an everyday or weekend schedule.`);
+  }
+  if (typeof value.yellowEnabled !== 'boolean') {
+    errors.push(`${label} yellowEnabled must be true or false.`);
+  }
+  const { everyday, weekend, scheduleMode, yellowEnabled } = value;
+  const everydayValid = validateSchedule(everyday, `${label} everyday`, yellowEnabled === true, errors);
+  const weekendValid = validateSchedule(weekend, `${label} weekend`, yellowEnabled === true, errors, scheduleMode === 'weekend');
+  if (scheduleMode === 'weekend' && everydayValid && weekendValid) {
+    validateWeekendHandoffs({ scheduleMode, everyday, weekend }, errors, `${label}: `);
+  }
+  return errors.length === 0;
+}
+
 /** Validate a complete settings candidate without changing it. */
 export function validateSettings(value: unknown): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
@@ -175,6 +244,18 @@ export function validateSettings(value: unknown): { valid: boolean; errors: stri
   if (Object.prototype.hasOwnProperty.call(value, 'nightlightTemperature') && !inRange(value.nightlightTemperature, MIN_NIGHTLIGHT_TEMP, MAX_NIGHTLIGHT_TEMP)) {
     errors.push(`Nightlight temperature must be between ${MIN_NIGHTLIGHT_TEMP} and ${MAX_NIGHTLIGHT_TEMP}.`);
   }
+  if (Object.prototype.hasOwnProperty.call(value, 'activeProfile') && !ROUTINE_PROFILES.some(profile => profile === value.activeProfile)) {
+    errors.push('Active routine must be home or travel.');
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'standbyProfile') && value.standbyProfile !== null) {
+    validateRoutineProfile(value.standbyProfile, 'Saved', errors);
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'oledPixelShift') && typeof value.oledPixelShift !== 'boolean') {
+    errors.push('oledPixelShift must be true or false.');
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'morningChimeEnabled') && typeof value.morningChimeEnabled !== 'boolean') {
+    errors.push('morningChimeEnabled must be true or false.');
+  }
   if (!inRange(value.volume, 0, 50)) {
     errors.push('Volume must be between 0 and 50.');
   }
@@ -190,20 +271,7 @@ export function validateSettings(value: unknown): { valid: boolean; errors: stri
   const weekendTimesValid = validateSchedule(weekend, 'Weekend', yellowEnabled === true, errors, scheduleMode === 'weekend');
 
   if (scheduleMode === 'weekend' && everydayTimesValid && weekendTimesValid) {
-    const routines = { scheduleMode, everyday, weekend } satisfies Routines;
-    // Check handoffs as well as each schedule in isolation. For example, an
-    // early Friday bedtime must still leave six hours after Friday's wake-up.
-    for (let weekday = 0; weekday < 7; weekday += 1) {
-      const current = scheduleForDay(routines, weekday);
-      const next = scheduleForDay(routines, (weekday + 1) % 7);
-      const bedtime = minutes(current.bedtime);
-      const riseOffset = forwardMinutes(bedtime, minutes(current.rise));
-      const gap = MINUTES_PER_DAY + minutes(next.bedtime) - bedtime - riseOffset;
-      if (gap < MIN_DAY_MINUTES) {
-        errors.push('Weekday and weekend schedules must leave at least 6 daytime hours between nights.');
-        break;
-      }
-    }
+    validateWeekendHandoffs({ scheduleMode, everyday, weekend }, errors);
   }
   return { valid: errors.length === 0, errors };
 }
@@ -221,6 +289,15 @@ function copyRoutine({ bedtime, quiet, rise }: Routine): Routine {
   return { bedtime, quiet, rise };
 }
 
+function copyRoutineProfile(profile: RoutineProfile): RoutineProfile {
+  return {
+    scheduleMode: profile.scheduleMode,
+    everyday: copyRoutine(profile.everyday),
+    weekend: copyRoutine(profile.weekend),
+    yellowEnabled: profile.yellowEnabled,
+  };
+}
+
 export function normalizeSettings(value: unknown): Settings {
   const saved = isValidSettings(value) ? value : DEFAULT_SETTINGS;
   return {
@@ -229,6 +306,8 @@ export function normalizeSettings(value: unknown): Settings {
     everyday: copyRoutine(saved.everyday),
     weekend: copyRoutine(saved.weekend),
     yellowEnabled: saved.yellowEnabled,
+    activeProfile: saved.activeProfile ?? 'home',
+    standbyProfile: saved.standbyProfile ? copyRoutineProfile(saved.standbyProfile) : null,
     brightness: saved.brightness,
     colorIntensity: saved.colorIntensity ?? LEGACY_COLOR_INTENSITY,
     nightlightEnabled: saved.nightlightEnabled ?? false,
@@ -236,9 +315,11 @@ export function normalizeSettings(value: unknown): Settings {
     nightlightTemperature: saved.nightlightTemperature ?? DEFAULT_NIGHTLIGHT_TEMP,
     showClock: saved.showClock,
     showCountdown: saved.showCountdown,
+    oledPixelShift: saved.oledPixelShift ?? true,
     sound: saved.sound,
     volume: saved.volume,
     soundDuration: saved.soundDuration,
+    morningChimeEnabled: saved.morningChimeEnabled ?? false,
     keepAwake: saved.keepAwake,
   };
 }
@@ -333,4 +414,122 @@ export function formatTime(time: unknown, locale = 'en-US'): string {
   return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
     new Date(2000, 0, 1, Math.floor(totalMinutes / 60), totalMinutes % 60),
   );
+}
+
+/** Shift a valid HH:MM time by deltaMinutes, wrapping cleanly across midnight. */
+export function shiftTime(time: string, deltaMinutes: number): string {
+  if (!isTime(time) || !Number.isFinite(deltaMinutes)) return time;
+  const shifted = ((minutes(time) + Math.round(deltaMinutes)) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const hours = Math.floor(shifted / 60);
+  const mins = shifted % 60;
+  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+}
+
+/** Shift bedtime, quiet time, and wake-up together by deltaMinutes. */
+export function shiftRoutine(routine: Routine, deltaMinutes: number): Routine {
+  return {
+    bedtime: shiftTime(routine.bedtime, deltaMinutes),
+    quiet: shiftTime(routine.quiet, deltaMinutes),
+    rise: shiftTime(routine.rise, deltaMinutes),
+  };
+}
+
+/**
+ * Shift the active routine's everyday and weekend times together by deltaMinutes.
+ * Validates the shifted schedule so weekday/weekend handoff invariants are preserved.
+ */
+export function shiftSettingsSchedule(settings: Settings, deltaMinutes: number): { settings: Settings; ok: boolean; errors: string[] } {
+  const candidate: Settings = {
+    ...settings,
+    everyday: shiftRoutine(settings.everyday, deltaMinutes),
+    weekend: shiftRoutine(settings.weekend, deltaMinutes),
+  };
+  const check = validateSettings(candidate);
+  if (!check.valid) {
+    return { settings, ok: false, errors: check.errors };
+  }
+  return { settings: normalizeSettings(candidate), ok: true, errors: [] };
+}
+
+/** Extract the active routine fields into a portable RoutineProfile snapshot. */
+export function extractRoutineProfile(
+  settings: Pick<Settings, 'scheduleMode' | 'everyday' | 'weekend' | 'yellowEnabled'>,
+): RoutineProfile {
+  return {
+    scheduleMode: settings.scheduleMode,
+    everyday: copyRoutine(settings.everyday),
+    weekend: copyRoutine(settings.weekend),
+    yellowEnabled: settings.yellowEnabled,
+  };
+}
+
+/**
+ * Switch between 'home' and 'travel' routines while preserving the inactive routine cleanly.
+ * On first switch to 'travel' (when standbyProfile is null), initializes Travel as a copy
+ * of the current Home routine so parents can shift from their familiar baseline.
+ */
+export function switchRoutineProfile(settings: Settings, target: RoutineProfileId): Settings {
+  const current = normalizeSettings(settings);
+  if (current.activeProfile === target) return current;
+  const outgoing = extractRoutineProfile(current);
+  const incoming = current.standbyProfile ? copyRoutineProfile(current.standbyProfile) : copyRoutineProfile(outgoing);
+  return {
+    ...current,
+    scheduleMode: incoming.scheduleMode,
+    everyday: copyRoutine(incoming.everyday),
+    weekend: copyRoutine(incoming.weekend),
+    yellowEnabled: incoming.yellowEnabled,
+    activeProfile: target,
+    standbyProfile: outgoing,
+  };
+}
+
+/** Copy the saved Home routine back into the active Travel routine while staying in Travel mode. */
+export function resetTravelToHome(settings: Settings): Settings {
+  const current = normalizeSettings(settings);
+  if (current.activeProfile !== 'travel' || !current.standbyProfile) return current;
+  const home = copyRoutineProfile(current.standbyProfile);
+  return {
+    ...current,
+    scheduleMode: home.scheduleMode,
+    everyday: copyRoutine(home.everyday),
+    weekend: copyRoutine(home.weekend),
+    yellowEnabled: home.yellowEnabled,
+  };
+}
+
+function signedCircularDelta(fromTime: string, toTime: string): number {
+  const raw = forwardMinutes(minutes(fromTime), minutes(toTime));
+  return raw > MINUTES_PER_DAY / 2 ? raw - MINUTES_PER_DAY : raw;
+}
+
+/**
+ * Returns the uniform signed shift in minutes (-719..+720) if every active field of
+ * `current` was shifted by the exact same amount from `base`, or null if edited non-uniformly.
+ */
+export function routineShiftOffset(base: Routine, current: Routine, includeQuiet = true): number | null {
+  if (!isTime(base.bedtime) || !isTime(base.rise) || !isTime(current.bedtime) || !isTime(current.rise)) {
+    return null;
+  }
+  const bedDelta = signedCircularDelta(base.bedtime, current.bedtime);
+  const riseDelta = signedCircularDelta(base.rise, current.rise);
+  if (bedDelta !== riseDelta) return null;
+  if (includeQuiet) {
+    if (!isTime(base.quiet) || !isTime(current.quiet)) return null;
+    if (signedCircularDelta(base.quiet, current.quiet) !== bedDelta) return null;
+  }
+  return bedDelta;
+}
+
+/** Format a signed minute shift into a compact human-readable label (e.g. "+1h 30m", "-15m"). */
+export function formatShiftDelta(deltaMinutes: number): string {
+  if (!Number.isFinite(deltaMinutes) || Math.round(deltaMinutes) === 0) return '0m';
+  const rounded = Math.round(deltaMinutes);
+  const sign = rounded > 0 ? '+' : '-';
+  const abs = Math.abs(rounded);
+  const hours = Math.floor(abs / 60);
+  const mins = abs % 60;
+  if (hours > 0 && mins > 0) return `${sign}${hours}h ${mins}m`;
+  if (hours > 0) return `${sign}${hours}h`;
+  return `${sign}${mins}m`;
 }
